@@ -1,0 +1,163 @@
+package com.simplify.dto.teacherassessment;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/** One parsed row from teacher assessment CSV / Excel (sheet columns). Average score is not read from the sheet. */
+public class TeacherAssessmentSheetRowDto {
+
+    private String evaluationId;
+    /** Sheet Teacher Id text; stored as TeacherIdExternal without validating dbo.Teachers. */
+    private String teacherIdExternal;
+    private String teacherFirstName;
+    private String teacherLastName;
+    private String subjects;
+    private String grade;
+    private LocalDate evaluationDate;
+    private String appraiserFirstName;
+    private String appraiserLastName;
+    private String appraiserTitle;
+    private String campusCode;
+    private BigDecimal walkthrough1Score;
+    private BigDecimal walkthrough2Score;
+    private BigDecimal walkthrough3Score;
+    private BigDecimal observation1Score;
+    private BigDecimal observation2Score;
+    private BigDecimal summativeScore;
+
+    public String getEvaluationId() {
+        return evaluationId;
+    }
+
+    public void setEvaluationId(String evaluationId) {
+        this.evaluationId = evaluationId;
+    }
+
+    public String getTeacherIdExternal() {
+        return teacherIdExternal;
+    }
+
+    public void setTeacherIdExternal(String teacherIdExternal) {
+        this.teacherIdExternal = teacherIdExternal;
+    }
+
+    public String getTeacherFirstName() {
+        return teacherFirstName;
+    }
+
+    public void setTeacherFirstName(String teacherFirstName) {
+        this.teacherFirstName = teacherFirstName;
+    }
+
+    public String getTeacherLastName() {
+        return teacherLastName;
+    }
+
+    public void setTeacherLastName(String teacherLastName) {
+        this.teacherLastName = teacherLastName;
+    }
+
+    public String getSubjects() {
+        return subjects;
+    }
+
+    public void setSubjects(String subjects) {
+        this.subjects = subjects;
+    }
+
+    public String getGrade() {
+        return grade;
+    }
+
+    public void setGrade(String grade) {
+        this.grade = grade;
+    }
+
+    public LocalDate getEvaluationDate() {
+        return evaluationDate;
+    }
+
+    public void setEvaluationDate(LocalDate evaluationDate) {
+        this.evaluationDate = evaluationDate;
+    }
+
+    public String getAppraiserFirstName() {
+        return appraiserFirstName;
+    }
+
+    public void setAppraiserFirstName(String appraiserFirstName) {
+        this.appraiserFirstName = appraiserFirstName;
+    }
+
+    public String getAppraiserLastName() {
+        return appraiserLastName;
+    }
+
+    public void setAppraiserLastName(String appraiserLastName) {
+        this.appraiserLastName = appraiserLastName;
+    }
+
+    public String getAppraiserTitle() {
+        return appraiserTitle;
+    }
+
+    public void setAppraiserTitle(String appraiserTitle) {
+        this.appraiserTitle = appraiserTitle;
+    }
+
+    public String getCampusCode() {
+        return campusCode;
+    }
+
+    public void setCampusCode(String campusCode) {
+        this.campusCode = campusCode;
+    }
+
+    public BigDecimal getWalkthrough1Score() {
+        return walkthrough1Score;
+    }
+
+    public void setWalkthrough1Score(BigDecimal walkthrough1Score) {
+        this.walkthrough1Score = walkthrough1Score;
+    }
+
+    public BigDecimal getWalkthrough2Score() {
+        return walkthrough2Score;
+    }
+
+    public void setWalkthrough2Score(BigDecimal walkthrough2Score) {
+        this.walkthrough2Score = walkthrough2Score;
+    }
+
+    public BigDecimal getWalkthrough3Score() {
+        return walkthrough3Score;
+    }
+
+    public void setWalkthrough3Score(BigDecimal walkthrough3Score) {
+        this.walkthrough3Score = walkthrough3Score;
+    }
+
+    public BigDecimal getObservation1Score() {
+        return observation1Score;
+    }
+
+    public void setObservation1Score(BigDecimal observation1Score) {
+        this.observation1Score = observation1Score;
+    }
+
+    public BigDecimal getObservation2Score() {
+        return observation2Score;
+    }
+
+    public void setObservation2Score(BigDecimal observation2Score) {
+        this.observation2Score = observation2Score;
+    }
+
+    public BigDecimal getSummativeScore() {
+        return summativeScore;
+    }
+
+    public void setSummativeScore(BigDecimal summativeScore) {
+        this.summativeScore = summativeScore;
+    }
+}

@@ -1,0 +1,19 @@
+# Build output
+backend/target/
+S-implify-web-prod/dist/
+S-implify-web-prod/.angular/
+S-implify-web-prod/node_modules/
+
+# Logs
+*.log
+
+# Local secrets / environment overrides
+.env
+.env.*
+backend/src/main/resources/application-local.properties
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

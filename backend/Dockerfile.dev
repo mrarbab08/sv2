@@ -1,0 +1,11 @@
+# Dev image: JDK + Maven only. Source is mounted at runtime; run with mvn spring-boot:run.
+FROM eclipse-temurin:25-jdk-jammy
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends maven \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Default: run Spring Boot with live reload (mount repo over /app when running)
+CMD ["mvn", "spring-boot:run"]

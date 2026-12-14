@@ -1,0 +1,98 @@
+<div class="flex min-h-screen flex-col bg-white text-[#0e1726]">
+    <header class="border-b border-gray-200 bg-white px-6 py-4 sm:px-10">
+        <div class="mx-auto flex max-w-3xl items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <img src="/assets/images/hat-logo.jpg" alt="S-IMPLIFY" class="w-9 rounded-lg object-cover" />
+                <span class="text-lg font-bold tracking-tight text-[#0e1726]">S-IMPLIFY</span>
+            </div>
+            <button
+                type="button"
+                class="text-sm font-medium text-gray-500 transition hover:text-red-600"
+                [disabled]="selectingId != null"
+                (click)="signOut()"
+            >
+                Sign out
+            </button>
+        </div>
+    </header>
+
+    <main class="flex flex-1 items-center justify-center px-6 py-12 sm:px-10">
+        <div class="w-full max-w-lg">
+            <div class="mb-8 text-center">
+                <div
+                    class="mx-auto mb-5 grid h-16 w-16 place-content-center rounded-full bg-[#4361ee] text-xl font-bold uppercase text-white"
+                >
+                    {{ userInitial }}
+                </div>
+                <h1 class="text-2xl font-bold text-[#0e1726] sm:text-3xl">Select your role</h1>
+                <p class="mt-2 text-sm text-gray-500 sm:text-base">
+                    Signed in as <span class="font-semibold text-gray-800">{{ userDisplayName }}</span>
+                </p>
+                <p class="mt-0.5 text-sm text-gray-400">{{ userEmail }}</p>
+            </div>
+
+            @if (errorMsg) {
+            <div
+                class="mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+                <icon-info-circle class="mt-0.5 h-5 w-5 shrink-0" />
+                <span>{{ errorMsg }}</span>
+            </div>
+            }
+
+            <div class="space-y-3">
+                @for (role of roles; track role.userRoleAssignmentId) {
+                <button
+                    type="button"
+                    class="group flex w-full items-center gap-4 rounded-xl border border-gray-200 bg-white px-5 py-4 text-left shadow-sm transition hover:border-[#4361ee] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+                    [disabled]="selectingId != null"
+                    (click)="selectRole(role)"
+                >
+                    <div
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#4361ee]/10 text-[#4361ee]"
+                    >
+                        <icon-user class="h-5 w-5" />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-base font-semibold text-[#0e1726]">{{ roleTitle(role) }}</p>
+                        @if (roleDescription(role)) {
+                        <p class="mt-1 text-sm leading-snug text-gray-600">{{ roleDescription(role) }}</p>
+                        }
+                        <p class="mt-1 truncate text-xs text-gray-400">{{ roleLabel(role) }}</p>
+                    </div>
+                    @if (isSelecting(role)) {
+                    <svg
+                        class="h-5 w-5 shrink-0 animate-spin text-[#4361ee]"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                    >
+                        <circle
+                            class="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            stroke-width="4"
+                        ></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    } @else {
+                    <icon-arrow-forward
+                        class="h-5 w-5 shrink-0 text-gray-400 transition group-hover:text-[#4361ee]"
+                    />
+                    }
+                </button>
+                }
+            </div>
+
+            <p class="mt-8 text-center text-xs text-gray-400">
+                Choose the role that matches how you want to use S-IMPLIFY today.
+            </p>
+        </div>
+    </main>
+
+    <footer class="border-t border-gray-200 px-6 py-4 text-center text-xs text-gray-400 sm:px-10">
+        © {{ currYear }} S-IMPLIFY. All rights reserved.
+    </footer>
+</div>

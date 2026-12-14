@@ -1,0 +1,320 @@
+<div class="flex flex-col gap-5">
+    @if (!districtContext.isAttendanceContextReady()) {
+    <div class="rounded-lg bg-warning/10 px-4 py-3 text-sm text-warning">
+        Select <strong>District</strong> and <strong>School year</strong> in the header to load T-TESS records.
+    </div>
+    }
+
+    @if (exportError) {
+    <div class="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">
+        {{ exportError }}
+    </div>
+    }
+
+    @if (loadError) {
+    <div class="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">
+        {{ loadError }}
+    </div>
+    }
+
+    @if (districtContext.isAttendanceContextReady()) {
+    <div class="panel overflow-hidden border border-white-light p-0 dark:border-[#1b2e4b]">
+        <div
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-white-light bg-[#f8fafc] px-4 py-3 dark:border-[#1b2e4b] dark:bg-[#0e1726]/50"
+        >
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h5 class="text-sm font-semibold text-[#0e1726] dark:text-white-light">Filter records</h5>
+                    @if (filterOptionsLoading) {
+                    <span class="text-xs text-gray-400">Loading options…</span>
+                    }
+                </div>
+                <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                    Narrow teacher records by grade, subject, or average score range.
+                </p>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    [disabled]="loading || !canClearFilters"
+                    (click)="clearFilters()"
+                >
+                    Clear all
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    [disabled]="loading || filterOptionsLoading"
+                    (click)="applyFilters()"
+                >
+                    Apply filters
+                </button>
+            </div>
+        </div>
+
+        @if (filterError) {
+        <div class="border-b border-danger/20 bg-danger/10 px-4 py-2 text-sm text-danger">{{ filterError }}</div>
+        }
+
+        <div class="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-12">
+            <div class="md:col-span-1 xl:col-span-3">
+                <label class="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">Grade</label>
+                <select
+                    class="form-select w-full text-sm"
+                    [(ngModel)]="filtersDraft.gradeCode"
+                    [disabled]="filterOptionsLoading || loading"
+                >
+                    <option [ngValue]="null">All grades</option>
+                    @for (g of districtContext.grades; track g.gradeId) {
+                    <option [ngValue]="g.gradeCode">{{ g.gradeName || g.gradeCode }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="md:col-span-1 xl:col-span-3">
+                <label class="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">Subject</label>
+                <select
+                    class="form-select w-full text-sm"
+                    [(ngModel)]="filtersDraft.subjectCode"
+                    [disabled]="filterOptionsLoading || loading"
+                >
+                    <option [ngValue]="null">All subjects</option>
+                    @for (s of filterSubjects; track s.subjectId) {
+                    <option [ngValue]="s.subjectCode">{{ s.subjectName || s.subjectCode }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="md:col-span-2 xl:col-span-6">
+                <label class="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    Average score range
+                </label>
+                <div class="flex items-center gap-2">
+                    <input
+                        type="number"
+                        step="0.1"
+                        class="form-input min-w-0 flex-1 text-sm"
+                        [(ngModel)]="averageScoreMinInput"
+                        placeholder="Min"
+                        aria-label="Minimum average score"
+                        [disabled]="loading"
+                    />
+                    <span class="shrink-0 text-xs font-medium text-gray-400">to</span>
+                    <input
+                        type="number"
+                        step="0.1"
+                        class="form-input min-w-0 flex-1 text-sm"
+                        [(ngModel)]="averageScoreMaxInput"
+                        placeholder="Max"
+                        aria-label="Maximum average score"
+                        [disabled]="loading"
+                    />
+                </div>
+            </div>
+        </div>
+
+        @if (activeFilterChips.length) {
+        <div
+            class="flex flex-wrap items-center gap-2 border-t border-white-light bg-white-light/20 px-4 py-3 dark:border-[#1b2e4b] dark:bg-[#0e1726]/20"
+        >
+            <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Applied</span>
+            @for (chip of activeFilterChips; track chip.id) {
+            <button
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                [attr.aria-label]="'Remove filter: ' + chip.label"
+                (click)="removeFilterChip(chip.id)"
+            >
+                <span>{{ chip.label }}</span>
+                <span aria-hidden="true" class="text-sm leading-none">&times;</span>
+            </button>
+            }
+        </div>
+        }
+    </div>
+    }
+
+    <div class="panel h-full border-white-light dark:border-[#1b2e4b]">
+        <div class="mb-5 flex flex-col gap-5 md:flex-row md:items-center justify-between">
+            <div>
+                <h5 class="text-lg font-semibold dark:text-white-light">All Teachers</h5>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-5 ltr:ml-auto rtl:mr-auto">
+                @if (loading) {
+                <span class="text-xs text-gray-400">Loading…</span>
+                }
+
+                <div hlMenu class="dropdown">
+                    <button hlMenuButton type="button"
+                        class="flex items-center rounded-md border border-[#e0e6ed] px-4 py-2 text-sm font-semibold dark:border-[#253b5c] dark:bg-[#1b2e4b] dark:text-white-dark transition-all hover:border-primary">
+                        <span class="ltr:mr-1 rtl:ml-1">Columns</span>
+                        <icon-caret-down class="h-5 w-5" />
+                    </button>
+                    <ul *hlMenuItems animate.enter="anim-enter-toggle" animate.leave="anim-leave-toggle"
+                        class="w-max ltr:left-0 rtl:right-0">
+                        <ng-container *ngFor="let col of cols; let i = index">
+                            <li>
+                                <div class="flex items-center px-4 py-1">
+                                    <label [for]="'chk-' + i" class="mb-0 cursor-pointer">
+                                        <input type="checkbox" [id]="'chk-' + i" class="form-checkbox" [ngModel]="!col.hide"
+                                            (ngModelChange)="col.hide = !$event; updateColumn(col)" />
+                                        <span class="ltr:ml-2 rtl:mr-2">{{ col.title }}</span>
+                                    </label>
+                                </div>
+                            </li>
+                        </ng-container>
+                    </ul>
+                </div>
+
+                <div>
+                    <input
+                        [(ngModel)]="tableSearch"
+                        type="text"
+                        class="form-input"
+                        placeholder="Search this record…"
+                        [disabled]="loading || rows.length === 0"
+                    />
+                </div>
+
+                <div class="flex flex-wrap items-center">
+                    @if (exportBusy) {
+                    <span class="text-xs text-gray-400 ltr:mr-2 rtl:ml-2">Preparing export…</span>
+                    }
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm m-1 transition-all"
+                        [disabled]="!canExport"
+                        (click)="exportTable('csv')"
+                    >
+                        <icon-file class="h-5 w-5 ltr:mr-2 rtl:ml-2" />
+                        EXCEL
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm m-1 transition-all"
+                        [disabled]="!canExport"
+                        (click)="exportTable('print')"
+                    >
+                        <icon-printer class="h-5 w-5 ltr:mr-2 rtl:ml-2" />
+                        PRINT
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        @if (districtContext.isAttendanceContextReady() && !loading && !loadError && rows.length === 0) {
+        <div class="mb-5 rounded-lg bg-gray-100 px-4 py-8 text-center text-sm text-gray-500 dark:bg-[#1b2e4b] dark:text-gray-400">
+            @if (hasActiveFilters) {
+            No teacher assessment records match the selected filters.
+            } @else {
+            No teacher assessment records for this district and school year.
+            }
+        </div>
+        }
+
+        <div class="datatable ttess-datatable">
+            <ng-datatable
+                [rows]="rows"
+                [columns]="cols"
+                [sortable]="true"
+                [search]="tableSearch"
+                [rowClass]="averageRowClass"
+                [loading]="loading"
+                [pageSize]="serverPageSize"
+                [showPageSize]="false"
+                [showFirstPage]="false"
+                [showLastPage]="false"
+                [showNumbers]="false"
+                skin="whitespace-nowrap table-hover"
+            >
+            </ng-datatable>
+        </div>
+
+        @if (totalCount > 0) {
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white-light pt-4 dark:border-[#1b2e4b]">
+            <div class="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                <span>
+                    Showing {{ rangeStart }} to {{ rangeEnd }} of {{ totalCount }} entries
+                </span>
+                <select
+                    class="form-select w-auto min-w-[4.5rem] py-1.5 text-sm font-semibold"
+                    [ngModel]="serverPageSize"
+                    (ngModelChange)="onPageSizeChange($event)"
+                    [disabled]="loading"
+                >
+                    @for (size of pageSizeOptions; track size) {
+                    <option [ngValue]="size">{{ size }}</option>
+                    }
+                </select>
+            </div>
+            <div class="ttess-server-pagination inline-flex items-center gap-1 ltr:ml-auto rtl:mr-auto">
+                <button
+                    type="button"
+                    class="bh-page-item"
+                    [class.disabled]="!canGoFirst"
+                    [disabled]="!canGoFirst"
+                    aria-label="First page"
+                    (click)="firstServerPage()"
+                >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 rtl:rotate-180">
+                        <path d="M13 19L7 12L13 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                        <path opacity="0.5" d="M16.9998 19L10.9998 12L16.9998 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    class="bh-page-item"
+                    [class.disabled]="!canGoPrev"
+                    [disabled]="!canGoPrev"
+                    aria-label="Previous page"
+                    (click)="prevServerPage()"
+                >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 rtl:rotate-180">
+                        <path d="M15 5L9 12L15 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+                @for (page of visiblePageNumbers; track page) {
+                <button
+                    type="button"
+                    class="bh-page-item"
+                    [class.bh-active]="page === currentServerPage"
+                    [disabled]="loading"
+                    [attr.aria-current]="page === currentServerPage ? 'page' : null"
+                    [attr.aria-label]="'Page ' + page"
+                    (click)="goToServerPage(page)"
+                >
+                    {{ page }}
+                </button>
+                }
+                <button
+                    type="button"
+                    class="bh-page-item"
+                    [class.disabled]="!canGoNext"
+                    [disabled]="!canGoNext"
+                    aria-label="Next page"
+                    (click)="nextServerPage()"
+                >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 rtl:rotate-180">
+                        <path d="M9 5L15 12L9 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    class="bh-page-item"
+                    [class.disabled]="!canGoLast"
+                    [disabled]="!canGoLast"
+                    aria-label="Last page"
+                    (click)="lastServerPage()"
+                >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 rtl:rotate-180">
+                        <path d="M11 19L17 12L11 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                        <path opacity="0.5" d="M6.99976 19L12.9998 12L6.99976 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        }
+    </div>
+</div>

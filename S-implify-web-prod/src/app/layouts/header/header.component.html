@@ -1,0 +1,634 @@
+<div class="z-40 shadow-sm" [ngClass]="{ 'dark text-white-dark': store.semidark && store.menu === 'horizontal'}">
+  <div class="relative flex w-full items-center bg-white px-5 py-2.5 dark:bg-[#0e1726]">
+    <div class="horizontal-logo flex items-center justify-between lg:hidden ltr:mr-2 rtl:ml-2">
+      <a routerLink="/dashboard" class="main-logo flex shrink-0 items-center">
+        <img class="inline w-8 ltr:-ml-1 rtl:-mr-1 rounded" src="/assets/images/hat-logo.jpg" alt="" />
+        <span
+          class="hidden align-middle text-xl font-semibold transition-all duration-300 dark:text-white-light md:inline ltr:ml-1.5 rtl:mr-1.5">
+          S-IMPLIFY
+        </span>
+      </a>
+
+      <a href="javascript:;"
+        class="collapse-icon flex flex-none rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary dark:bg-dark/40 dark:text-[#d0d2d6] dark:hover:bg-dark/60 dark:hover:text-primary lg:hidden ltr:ml-2 rtl:mr-2"
+        (click)="storeData.dispatch({type: 'toggleSidebar'})">
+        <icon-menu class="h-5 w-5" />
+      </a>
+    </div>
+
+    <div
+      class="flex items-center space-x-1.5 dark:text-[#d0d2d6] sm:flex-1 lg:space-x-2 ltr:ml-auto ltr:sm:ml-0 rtl:mr-auto rtl:space-x-reverse sm:rtl:mr-0">
+      <div class="sm:ltr:mr-auto sm:rtl:ml-auto inline-flex shrink-0 flex-nowrap items-center gap-2">
+        @if (contextToolbarLoading) {
+          <span class="text-xs text-gray-400 dark:text-gray-500">Loading context…</span>
+        } @else if (districtContext.bootstrapError) {
+          <span class="text-xs text-danger">{{ districtContext.bootstrapError }}</span>
+        } @else if (districtContext.selection$ | async; as ctx) {
+          <select
+            class="form-select min-w-[8.5rem] rounded-md border border-[#e0e6ed] bg-white py-1.5 pl-2 pr-8 text-xs font-semibold text-gray-800 shadow-sm dark:border-[#253b5c] dark:bg-[#1b2e4b] dark:text-white-light"
+            [ngModel]="ctx.academicYearId"
+            (ngModelChange)="districtContext.setAcademicYearId($event)"
+            title="Academic year"
+          >
+            <option [ngValue]="null" disabled>Select Academic Year</option>
+            @for (y of districtContext.academicYears; track y.academicYearId) {
+              <option [ngValue]="y.academicYearId">{{ y.yearLabel }}</option>
+            }
+          </select>
+          @if (showQuarterSelector) {
+          <select
+            class="form-select min-w-[7.5rem] rounded-md border border-[#e0e6ed] bg-white py-1.5 pl-2 pr-8 text-xs font-semibold text-gray-800 shadow-sm dark:border-[#253b5c] dark:bg-[#1b2e4b] dark:text-white-light"
+            [ngModel]="ctx.quarterCode"
+            (ngModelChange)="districtContext.setQuarterCode($event)"
+            title="Quarter"
+          >
+            <option [ngValue]="null" disabled>Select Quarter</option>
+            @for (q of districtContext.districtQuarters; track q.districtQuarterId) {
+              <option [ngValue]="q.quarterCode">{{ districtContext.quarterDisplayLabel(q) }}</option>
+            }
+          </select>
+          }
+          @if (ctx.districtId != null && ctx.academicYearId != null && ctx.quarterCode) {
+          <div
+            class="hidden items-center gap-1.5 md:flex"
+            [attr.title]="mobilityLoading ? 'Loading mobility…' : 'Student mobility for selected quarter'"
+          >
+            <span
+              class="inline-flex items-center gap-1 rounded-md border border-emerald-200/80 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+            >
+              <span class="text-[10px] font-bold uppercase tracking-wide opacity-70">Incoming</span>
+              {{ mobilityLoading ? '…' : mobilityIncomingDisplay }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1 rounded-md border border-rose-200/80 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <span class="text-[10px] font-bold uppercase tracking-wide opacity-70">Outgoing</span>
+              {{ mobilityLoading ? '…' : mobilityOutgoingDisplay }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1 rounded-md border border-sky-200/80 bg-sky-50 px-2 py-1 text-[11px] font-semibold text-sky-800 dark:border-sky-800/50 dark:bg-sky-950/40 dark:text-sky-300"
+            >
+              <span class="text-[10px] font-bold uppercase tracking-wide opacity-70">Students</span>
+              {{ mobilityLoading ? '…' : mobilityTotalStudentsDisplay }}
+            </span>
+          </div>
+          }
+        }
+      </div>
+      <div>
+        @if (store.theme === 'light') {
+        <a href="javascript:;"
+          class="flex items-center rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary dark:bg-dark/40 dark:hover:bg-dark/60"
+          (click)="storeData.dispatch({type: 'toggleTheme', payload:'dark'})">
+          <icon-sun />
+        </a>
+        }
+        @if (store.theme === 'dark') {
+        <a href="javascript:;"
+          class="flex items-center rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary dark:bg-dark/40 dark:hover:bg-dark/60"
+          (click)="storeData.dispatch({type: 'toggleTheme', payload:'system'})">
+          <icon-moon />
+        </a>
+        }
+        @if (store.theme === 'system') {
+        <a href="javascript:;"
+          class="flex items-center rounded-full bg-white-light/40 p-2 hover:bg-white-light/90 hover:text-primary dark:bg-dark/40 dark:hover:bg-dark/60"
+          (click)="storeData.dispatch({type: 'toggleTheme', payload:'light'})">
+          <icon-laptop />
+        </a>
+        }
+      </div>
+
+
+
+
+
+
+
+      <div class="dropdown shrink-0">
+        <div hlMenu class="!block">
+          <button type="button" hlMenuButton class="group relative block">
+            <span
+              class="grid h-9 w-9 place-content-center rounded-full bg-primary text-sm font-bold uppercase text-white group-hover:opacity-90"
+              [attr.aria-label]="userDisplayName"
+            >
+              {{ userInitial }}
+            </span>
+          </button>
+          <ul *hlMenuItems animate.enter="anim-enter-toggle" animate.leave="anim-leave-toggle"
+            class="top-11 w-[230px] !py-0 font-semibold text-dark dark:text-white-dark dark:text-white-light/90 ltr:right-0 rtl:left-0">
+            <li>
+              <div class="flex items-center px-4 py-4">
+                <div class="flex-none">
+                  <span
+                    class="grid h-10 w-10 place-content-center rounded-md bg-primary text-base font-bold uppercase text-white"
+                  >
+                    {{ userInitial }}
+                  </span>
+                </div>
+                <div class="truncate ltr:pl-4 rtl:pr-4">
+                  <h4 class="truncate text-base">{{ userDisplayName }}</h4>
+                  <p class="truncate text-sm font-normal text-black/60 dark:text-dark-light/60">
+                    {{ userEmail }}
+                  </p>
+                  @if (activeRoleLabel) {
+                  <p class="mt-0.5 truncate text-xs font-semibold text-primary">
+                    {{ activeRoleLabel }}
+                  </p>
+                  }
+                </div>
+              </div>
+            </li>
+            @if (showRoleSwitcher) {
+            <li class="border-t border-white-light dark:border-white-light/10">
+              <a href="javascript:;" *hlMenuItem="let menuItem" (click)="goToRoleSelection()" class="dark:hover:text-white">
+                <icon-users-group class="h-4.5 w-4.5 shrink-0 ltr:mr-2 rtl:ml-2" />
+                Switch role
+              </a>
+            </li>
+            }
+            <li>
+              <a routerLink="/users/list" *hlMenuItem="let menuItem" class="dark:hover:text-white">
+                <icon-user class="h-4.5 w-4.5 shrink-0 ltr:mr-2 rtl:ml-2" />
+
+                Users
+              </a>
+            </li>
+            <li class="border-t border-white-light dark:border-white-light/10">
+              <a routerLink="/auth/login" *hlMenuItem="let menuItem" (click)="signOut()" class="!py-3 text-danger">
+                <icon-logout class="h-4.5 w-4.5 shrink-0 rotate-90 ltr:mr-2 rtl:ml-2" />
+
+                Sign Out
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- horizontal menu -->
+  <ul
+    class="horizontal-menu hidden border-t border-[#ebedf2] bg-white px-6 py-1.5 font-semibold text-black dark:border-[#191e3a] dark:bg-[#0e1726] dark:text-white-dark lg:space-x-1.5 xl:space-x-8 rtl:space-x-reverse">
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-dashboard class="shrink-0" />
+
+          <span class="px-2">{{ 'dashboard' | translate }}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+        <li>
+          <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">{{ 'sales' | translate
+            }}</a>
+        </li>
+        <li>
+          <a routerLink="/analytics" routerLinkActive="active">{{ 'analytics' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/finance" routerLinkActive="active">{{ 'finance' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/crypto" routerLinkActive="active">{{ 'crypto' | translate }}</a>
+        </li>
+      </ul>
+    </li>
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-apps class="shrink-0" />
+
+          <span class="px-2">{{'apps' | translate}}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+        <li>
+          <a routerLink="/apps/chat" routerLinkActive="active">{{ 'chat' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/apps/mailbox" routerLinkActive="active">{{ 'mailbox' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/apps/todolist" routerLinkActive="active">{{ 'todo_list' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/apps/notes" routerLinkActive="active">{{ 'notes' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/apps/scrumboard" routerLinkActive="active">{{ 'scrumboard' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/apps/contacts" routerLinkActive="active">{{ 'contacts' | translate }}</a>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'invoice' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/apps/invoice/list" routerLinkActive="active">{{ 'list' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/apps/invoice/preview" routerLinkActive="active">{{ 'preview' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/apps/invoice/add" routerLinkActive="active">{{ 'add' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/apps/invoice/edit" routerLinkActive="active">{{ 'edit' | translate }}</a>
+            </li>
+          </ul>
+        </li>
+        <li>
+          <a routerLink="/apps/calendar" routerLinkActive="active">{{ 'calendar' | translate }}</a>
+        </li>
+      </ul>
+    </li>
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-components class="shrink-0" />
+          <span class="px-2">{{ 'components' | translate }}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+        <li>
+          <a routerLink="/components/tabs" routerLinkActive="active">{{ 'tabs' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/accordions" routerLinkActive="active">{{ 'accordions' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/modals" routerLinkActive="active">{{ 'modals' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/cards" routerLinkActive="active">{{ 'cards' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/carousel" routerLinkActive="active">{{ 'carousel' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/countdown" routerLinkActive="active">{{ 'countdown' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/counter" routerLinkActive="active">{{ 'counter' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/sweetalert" routerLinkActive="active">{{ 'sweet_alerts' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/timeline" routerLinkActive="active">{{ 'timeline' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/notifications" routerLinkActive="active">{{ 'notifications' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/media-object" routerLinkActive="active">{{ 'media_object' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/list-group" routerLinkActive="active">{{ 'list_group' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/pricing-table" routerLinkActive="active">{{ 'pricing_tables' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/components/lightbox" routerLinkActive="active">{{ 'lightbox' | translate }}</a>
+        </li>
+      </ul>
+    </li>
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-elements class="shrink-0" />
+          <span class="px-2">{{ 'elements' | translate }}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+        <li>
+          <a routerLink="/elements/alerts" routerLinkActive="active">{{ 'alerts' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/avatar" routerLinkActive="active">{{ 'avatar' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/badges" routerLinkActive="active">{{ 'badges' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/breadcrumbs" routerLinkActive="active">{{ 'breadcrumbs' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/buttons" routerLinkActive="active">{{ 'buttons' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/buttons-group" routerLinkActive="active">{{ 'button_groups' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/color-library" routerLinkActive="active">{{ 'color_library' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/dropdown" routerLinkActive="active">{{ 'dropdown' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/infobox" routerLinkActive="active">{{ 'infobox' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/jumbotron" routerLinkActive="active">{{ 'jumbotron' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/loader" routerLinkActive="active">{{ 'loader' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/pagination" routerLinkActive="active">{{ 'pagination' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/popovers" routerLinkActive="active">{{ 'popovers' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/progress-bar" routerLinkActive="active">{{ 'progress_bar' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/search" routerLinkActive="active">{{ 'search' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/tooltips" routerLinkActive="active">{{ 'tooltips' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/treeview" routerLinkActive="active">{{ 'treeview' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/elements/typography" routerLinkActive="active">{{ 'typography' | translate }}</a>
+        </li>
+      </ul>
+    </li>
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-datatables class="shrink-0" />
+          <span class="px-2">{{ 'tables' | translate }}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+        <li>
+          <a routerLink="/tables" routerLinkActive="active">{{ 'tables' | translate }}</a>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'datatables' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/datatables/basic" routerLinkActive="active">{{ 'basic' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/advanced" routerLinkActive="active">{{ 'advanced' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/skin" routerLinkActive="active">{{ 'skin' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/order-sorting" routerLinkActive="active">{{ 'order_sorting' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/columns-filter" routerLinkActive="active">{{ 'columns_filter' | translate
+                }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/multi-column" routerLinkActive="active">{{ 'multi_column' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/multiple-tables" routerLinkActive="active">{{ 'multiple_tables' | translate
+                }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/alt-pagination" routerLinkActive="active">{{ 'alt_pagination' | translate
+                }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/checkbox" routerLinkActive="active">{{ 'checkbox' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/range-search" routerLinkActive="active">{{ 'range_search' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/export" routerLinkActive="active">{{ 'export' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/sticky-header" routerLinkActive="active">{{ 'sticky_header' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/clone-header" routerLinkActive="active">{{ 'clone_header' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/datatables/column-chooser" routerLinkActive="active">{{ 'column_chooser' | translate
+                }}</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-forms class="shrink-0" />
+          <span class="px-2">{{ 'forms' | translate }}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+        <li>
+          <a routerLink="/forms/basic" routerLinkActive="active">{{ 'basic' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/input-group" routerLinkActive="active">{{ 'input_group' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/layouts" routerLinkActive="active">{{ 'layouts' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/validation" routerLinkActive="active">{{ 'validation' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/input-mask" routerLinkActive="active">{{ 'input_mask' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/select2" routerLinkActive="active">{{ 'select2' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/checkbox-radio" routerLinkActive="active">{{ 'checkbox_and_radio' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/switches" routerLinkActive="active">{{ 'switches' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/wizards" routerLinkActive="active">{{ 'wizards' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/file-upload" routerLinkActive="active">{{ 'file_upload' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/quill-editor" routerLinkActive="active">{{ 'quill_editor' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/date-picker" routerLinkActive="active">{{ 'date_and_range_picker' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/forms/clipboard" routerLinkActive="active">{{ 'clipboard' | translate }}</a>
+        </li>
+      </ul>
+    </li>
+    <li class="menu nav-item relative">
+      <a href="javascript:;" class="nav-link">
+        <div class="flex items-center">
+          <icon-menu-pages class="shrink-0" />
+          <span class="px-2">{{ 'pages' | translate }}</span>
+        </div>
+        <div class="right_arrow">
+          <icon-caret-down />
+        </div>
+      </a>
+      <ul class="sub-menu">
+            <li>
+              <a routerLink="/users/list" routerLinkActive="active">{{ 'users' | translate }}</a>
+            </li>
+        <li>
+          <a routerLink="/pages/contact-us-boxed" target="_blank" routerLinkActive="active">{{ 'contact_us_boxed' |
+            translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/pages/contact-us-cover" target="_blank" routerLinkActive="active">{{ 'contact_us_cover' |
+            translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/pages/faq" routerLinkActive="active">{{ 'faq' | translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/pages/coming-soon-boxed" target="_blank" routerLinkActive="active">{{ 'coming_soon_boxed' |
+            translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/pages/coming-soon-cover" target="_blank" routerLinkActive="active">{{ 'coming_soon_cover' |
+            translate }}</a>
+        </li>
+        <li>
+          <a routerLink="/pages/maintenence" target="_blank" routerLinkActive="active">{{ 'maintenence' | translate
+            }}</a>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'error' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/pages/error404" target="_blank" routerLinkActive="active">{{ '404' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/pages/error500" target="_blank" routerLinkActive="active">{{ '500' | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/pages/error503" target="_blank" routerLinkActive="active">{{ '503' | translate }}</a>
+            </li>
+          </ul>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'login' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/auth/login" target="_blank" routerLinkActive="active">{{ 'login_cover' | translate
+                }}</a>
+            </li>
+            <li>
+              <a routerLink="/auth/login" target="_blank" routerLinkActive="active">{{ 'login_boxed' | translate
+                }}</a>
+            </li>
+          </ul>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'register' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/auth/register" target="_blank" routerLinkActive="active">{{ 'register_cover' |
+                translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/auth/register" target="_blank" routerLinkActive="active">{{ 'register_boxed' |
+                translate }}</a>
+            </li>
+          </ul>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'password_recovery' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/auth/cover-password-reset" target="_blank" routerLinkActive="active">{{ 'recover_id_cover'
+                | translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/auth/password-reset" target="_blank" routerLinkActive="active">{{ 'recover_id_boxed'
+                | translate }}</a>
+            </li>
+          </ul>
+        </li>
+        <li class="relative">
+          <a href="javascript:;">{{ 'lockscreen' | translate }}
+            <div class="-rotate-90 ltr:ml-auto rtl:mr-auto rtl:rotate-90">
+              <icon-caret-down />
+            </div>
+          </a>
+          <ul
+            class="absolute top-0 z-[10] hidden min-w-[180px] rounded bg-white p-0 py-2 text-dark shadow dark:bg-[#1b2e4b] dark:text-white-dark ltr:left-[95%] rtl:right-[95%]">
+            <li>
+              <a routerLink="/auth/cover-lockscreen" target="_blank" routerLinkActive="active">{{ 'unlock_cover' |
+                translate }}</a>
+            </li>
+            <li>
+              <a routerLink="/auth/boxed-lockscreen" target="_blank" routerLinkActive="active">{{ 'unlock_boxed' |
+                translate }}</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>

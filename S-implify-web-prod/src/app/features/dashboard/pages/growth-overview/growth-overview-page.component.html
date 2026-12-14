@@ -1,0 +1,997 @@
+<div class="-mb-2">
+    <div class="pt-2 flex flex-col gap-4">
+            <p *ngIf="overallMetricsError" class="mb-1 text-xs text-danger">{{ overallMetricsError }}</p>
+            <p *ngIf="campusMetricsError" class="mb-2 text-xs text-danger">{{ campusMetricsError }}</p>
+            <p *ngIf="categoryMetricsError" class="mb-2 text-xs text-danger">{{ categoryMetricsError }}</p>
+            <!-- <p
+                *ngIf="districtContext.bootstrapLoaded && overallMetricsLoading"
+                class="mb-2 text-xs text-slate-500 dark:text-slate-400"
+            >
+                Loading dashboard metrics…
+            </p> -->
+            <div *ngIf="isCampusCategoryView" class="-mt-1 mb-1">
+                <a routerLink="/dashboard" class="text-sm font-semibold text-dark hover:underline dark:text-sky-400">
+                    ← Back to dashboard
+                </a>
+            </div>
+            <div *ngIf="isTeacherDrillDownView && campusId" class="-mt-1 mb-1">
+                <a
+                    [routerLink]="['/dashboard/campus', campusId]"
+                    class="text-sm font-semibold text-dark hover:underline dark:text-sky-400"
+                >
+                    ← Back to {{ campusName }}
+                </a>
+            </div>
+
+            @if (districtContext.hasActiveGrowthFilters()) {
+            <div
+                class="flex flex-wrap items-center gap-2 rounded-lg border border-white-light bg-white-light/30 px-4 py-3 dark:border-[#1b2e4b] dark:bg-[#0e1726]/40"
+            >
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                    >Applied filters</span
+                >
+                @for (chip of districtContext.growthFilterChips(); track chip.id) {
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                    [attr.aria-label]="'Remove filter: ' + chip.label"
+                    (click)="districtContext.clearGrowthFilterChip(chip.id)"
+                >
+                    <span>{{ chip.label }}</span>
+                    <span aria-hidden="true" class="text-sm leading-none">&times;</span>
+                </button>
+                }
+                <button
+                    type="button"
+                    class="ml-auto text-xs font-semibold text-gray-500 underline-offset-2 hover:text-primary hover:underline dark:text-gray-400"
+                    (click)="districtContext.resetGrowthFilters()"
+                >
+                    Clear all
+                </button>
+            </div>
+            }
+            <!-- ROW 1 — KPI cards (reference layout) -->
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <!-- STAAR COMPONENT SCORE -->
+                <div class="kpi-metric-card flex flex-col">
+                    <h5 class="kpi-metric-title mb-5">STAAR COMPONENT SCORE</h5>
+                    <div class="kpi-metric-value-wrap">
+                        <h3 class="kpi-metric-value">
+                            {{ overallComponentScore }}<span class="text-2xl font-semibold"> %</span>
+                        </h3>
+                    </div>
+                    <div class="mt-auto flex items-end gap-3">
+                        <div class="kpi-metric-bar-track min-w-0 flex-1">
+                            <div
+                                class="kpi-metric-bar-fill kpi-bar-blue-purple"
+                                [style.width.%]="componentScoreWidth"
+                            ></div>
+                        </div>
+                        @if (isDistrictHomeDashboard && gradesByCategory.length) {
+                        <div class="flex shrink-0 flex-col items-end gap-0.5" title="Component score grade by category">
+                            @for (g of gradesByCategory; track g.campusCategoryId) {
+                            <div class="flex items-baseline gap-1.5 leading-none">
+                                <span class="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{
+                                    g.categoryCode || '—'
+                                }}</span>
+                                <span
+                                    class="min-w-[0.75rem] text-right text-base font-bold"
+                                    [ngClass]="gradeLetterClass(g.csGrade)"
+                                    >{{ g.csGrade || '—' }}</span
+                                >
+                            </div>
+                            }
+                        </div>
+                        } @else {
+                        <span
+                            class="shrink-0 text-xl font-bold"
+                            [ngClass]="gradeLetterClass(overallCsGrade)"
+                            >{{ overallCsGrade || '—' }}</span
+                        >
+                        }
+                    </div>
+                </div>
+
+                <!-- GROWTH -->
+                <div class="kpi-metric-card flex flex-col">
+                    <h5 class="kpi-metric-title mb-5">GROWTH</h5>
+                    <div class="kpi-metric-value-wrap">
+                        <h3 class="kpi-metric-value">
+                            {{ overallGrowth }}<span class="text-2xl font-semibold"> %</span>
+                        </h3>
+                    </div>
+                    <div class="mt-auto flex items-end gap-3">
+                        <div class="kpi-metric-bar-track min-w-0 flex-1">
+                            <div
+                                class="kpi-metric-bar-fill kpi-bar-blue-purple"
+                                [style.width.%]="growthWidth"
+                            ></div>
+                        </div>
+                        @if (isDistrictHomeDashboard && gradesByCategory.length) {
+                        <div class="flex shrink-0 flex-col items-end gap-0.5" title="Growth grade by category">
+                            @for (g of gradesByCategory; track g.campusCategoryId) {
+                            <div class="flex items-baseline gap-1.5 leading-none">
+                                <span class="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{
+                                    g.categoryCode || '—'
+                                }}</span>
+                                <span
+                                    class="min-w-[0.75rem] text-right text-base font-bold"
+                                    [ngClass]="gradeLetterClass(g.growthGrade)"
+                                    >{{ g.growthGrade || '—' }}</span
+                                >
+                            </div>
+                            }
+                        </div>
+                        } @else {
+                        <span
+                            class="shrink-0 text-xl font-bold"
+                            [ngClass]="gradeLetterClass(overallGrowthGrade)"
+                            >{{ overallGrowthGrade || '—' }}</span
+                        >
+                        }
+                    </div>
+                </div>
+
+                <!-- APP / MEET / MASTER -->
+                <div class="kpi-metric-card flex flex-col justify-center space-y-5">
+                    <div>
+                        <div class="mb-2 flex justify-between text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-200">
+                            <span>APP</span>
+                            <span class="font-semibold text-[#2563eb] dark:text-sky-400">{{ overallApp }} %</span>
+                        </div>
+                        <div class="kpi-metric-bar-track">
+                            <div class="kpi-metric-bar-fill kpi-bar-app" [style.width.%]="appWidth"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="mb-2 flex justify-between text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-200">
+                            <span>MEET</span>
+                            <span class="font-semibold text-[#991b1b] dark:text-red-300">{{ overallMeet }} %</span>
+                        </div>
+                        <div class="kpi-metric-bar-track">
+                            <div class="kpi-metric-bar-fill kpi-bar-meet" [style.width.%]="meetWidth"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="mb-2 flex justify-between text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-200">
+                            <span>MASTER</span>
+                            <span class="font-semibold text-[#ea580c] dark:text-orange-400">{{ overallMaster }} %</span>
+                        </div>
+                        <div class="kpi-metric-bar-track">
+                            <div class="kpi-metric-bar-fill kpi-bar-master" [style.width.%]="masterWidth"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAMPUSES OVERVIEW -->
+            <div class="grid xl:grid-cols-1">
+                <div
+                    class="panel h-full overflow-x-hidden overflow-y-visible rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_24px_-14px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-[#0e1726] dark:shadow-none">
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3 dark:border-slate-700/80">
+                        <h5 class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1e3a8a] dark:text-sky-300">
+                            <ng-container *ngIf="isCampusCategoryView">{{ campusName | uppercase }} — CAMPUSES</ng-container>
+                            <ng-container *ngIf="!campusId && !isCampusCategoryView">CAMPUSES OVERVIEW</ng-container>
+                            <ng-container *ngIf="isTeacherDrillDownView">{{ teacherName | uppercase }} — STUDENT OVERVIEW</ng-container>
+                            <ng-container *ngIf="isSingleCampusView">{{ campusName | uppercase }} —
+                                CLASSROOM OVERVIEW
+                            </ng-container>
+                        </h5>
+                        <button
+                            *ngIf="isTeacherDrillDownView"
+                            type="button"
+                            class="btn btn-outline-primary btn-sm shrink-0"
+                            [disabled]="!canOpenTeacherStudentOverview"
+                            (click)="openTeacherStudentOverviewModal()"
+                        >
+                            <icon-users-group class="h-4 w-4 ltr:mr-1.5 rtl:ml-1.5" />
+                            Students
+                        </button>
+                    </div>
+                    <div class="bg-white px-0 pb-2 pt-1 dark:bg-[#0e1726]">
+                        <p
+                            *ngIf="districtContext.bootstrapLoaded && campusChartLoading"
+                            class="px-5 py-4 text-sm text-slate-500 dark:text-slate-400"
+                        >
+                            Loading {{ isTeacherDrillDownView ? 'student' : isSingleCampusView ? 'classroom' : 'campus' }} overview…
+                        </p>
+                        <p
+                            *ngIf="
+                                districtContext.bootstrapLoaded &&
+                                districtContext.isGrowthContextReady() &&
+                                !campusChartLoading &&
+                                !campusesOverviewChart &&
+                                !campusMetricsError
+                            "
+                            class="px-5 py-4 text-sm text-slate-500 dark:text-slate-400"
+                        >
+                            No {{ isTeacherDrillDownView ? 'student' : isSingleCampusView ? 'teacher' : 'campus' }} metrics for this selection.
+                        </p>
+                        <div
+                            #campusesChartContainer
+                            *ngIf="campusesOverviewChart"
+                            class="campuses-chart-scroll w-full max-w-full overflow-y-hidden pb-2 pt-1"
+                            [class.overflow-x-auto]="useCampusesChartHorizontalScroll"
+                            [class.overflow-x-hidden]="!useCampusesChartHorizontalScroll"
+                            [class.cursor-pointer]="isCampusOverviewChartClickable || isTeacherOverviewChartClickable"
+                            [attr.title]="
+                                isCampusOverviewChartClickable
+                                    ? 'Click a campus bar to open school classroom overview'
+                                    : isTeacherOverviewChartClickable
+                                      ? 'Click a teacher bar to view student stats'
+                                      : undefined
+                            "
+                        >
+                            <apx-chart
+                                [series]="campusesOverviewChart.series"
+                                [chart]="campusesOverviewChart.chart"
+                                [dataLabels]="campusesOverviewChart.dataLabels"
+                                [stroke]="campusesOverviewChart.stroke"
+                                [colors]="campusesOverviewChart.colors"
+                                [legend]="campusesOverviewChart.legend"
+                                [plotOptions]="campusesOverviewChart.plotOptions"
+                                [xaxis]="campusesOverviewChart.xaxis"
+                                [yaxis]="campusesOverviewChart.yaxis"
+                                [grid]="campusesOverviewChart.grid"
+                                [tooltip]="campusesOverviewChart.tooltip"
+                                [fill]="campusesOverviewChart.fill"
+                                class="block w-full min-w-0 rounded-lg bg-white dark:bg-[#0e1726]"
+                                [style.min-width.px]="useCampusesChartHorizontalScroll ? campusesOverviewChartScrollWidth : null"
+                            ></apx-chart>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 3 — summary strip (main dashboard only) -->
+            <div *ngIf="isDistrictHomeDashboard" class="grid gap-4 xl:grid-cols-3">
+                <!-- Schools Summary (drill-down opens campus-category/:id) -->
+                <div
+                    class="panel h-full rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_24px_-14px_rgba(15,23,42,0.1)] dark:border-slate-700 dark:bg-[#0e1726] dark:shadow-none"
+                >
+                    <div class="mb-4 border-b border-slate-100 pb-3 dark:border-slate-700/80">
+                        <h5 class="text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">Schools
+                            summary</h5>
+                    </div>
+                    <div class="space-y-6">
+                        <p
+                            *ngIf="categorySummaryLoading"
+                            class="text-xs text-slate-500 dark:text-slate-400"
+                        >
+                            Loading schools summary…
+                        </p>
+                        <p
+                            *ngIf="
+                                districtContext.bootstrapLoaded &&
+                                districtContext.isGrowthContextReady() &&
+                                !categorySummaryLoading &&
+                                !schoolsCategorySummaryRows.length &&
+                                !categoryMetricsError
+                            "
+                            class="text-xs text-slate-500 dark:text-slate-400"
+                        >
+                            No schools summary data for this selection.
+                        </p>
+                        <a
+                            *ngFor="let row of schoolsCategorySummaryRows; trackBy: trackSchoolCategoryRow"
+                            [routerLink]="['/dashboard/campus-category', row.campusCategoryId]"
+                            [state]="{ categoryLabel: row.label }"
+                            class="flex cursor-pointer items-center no-underline outline-none ring-0 focus:outline-none focus-visible:ring-0 [-webkit-tap-highlight-color:transparent] hover:bg-transparent hover:no-underline active:bg-transparent"
+                        >
+                            <div class="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100">
+                                <icon-book class="h-4 w-4 text-gray-500" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="mb-1 flex justify-between gap-2 text-xs font-semibold text-slate-500">
+                                    <span class="truncate uppercase tracking-wide text-slate-700 dark:text-slate-200">{{
+                                        row.label
+                                    }}</span>
+                                    <span
+                                        class="shrink-0 whitespace-nowrap ltr:ml-2 rtl:mr-2"
+                                        [class.text-slate-600]="row.componentPct <= 0 && row.growthPct <= 0"
+                                        [class.dark:text-slate-300]="row.componentPct <= 0 && row.growthPct <= 0"
+                                        [class.text-success]="row.componentPct > 0 || row.growthPct > 0"
+                                    >
+                                        {{ row.componentPct.toFixed(1) }}% /
+                                        {{ row.growthPct.toFixed(1) }}%
+                                        @if (categoryCsGrade(row.campusCategoryId) || categoryGrowthGrade(row.campusCategoryId)) {
+                                        <span class="ml-1.5 inline-flex items-baseline gap-1 font-bold">
+                                            <span [ngClass]="gradeLetterClass(categoryCsGrade(row.campusCategoryId))">{{
+                                                categoryCsGrade(row.campusCategoryId) || '—'
+                                            }}</span>
+                                            <span class="text-slate-400">/</span>
+                                            <span [ngClass]="gradeLetterClass(categoryGrowthGrade(row.campusCategoryId))">{{
+                                                categoryGrowthGrade(row.campusCategoryId) || '—'
+                                            }}</span>
+                                        </span>
+                                        }
+                                    </span>
+                                </div>
+                                <div class="h-5 w-full rounded-full bg-dark-light dark:bg-[#1b2e4b]">
+                                    <div
+                                        class="h-5 rounded-full bg-[#a32cc4]"
+                                        [style.width.%]="row.barWidthPct"
+                                    ></div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Other Summary -->
+                <div
+                    class="panel h-full rounded-2xl border border-slate-200/90 bg-white shadow-[0_4px_24px_-14px_rgba(15,23,42,0.1)] dark:border-slate-700 dark:bg-[#0e1726] dark:shadow-none">
+                    <div class="mb-4 border-b border-slate-100 pb-3 dark:border-slate-700/80">
+                        <h5 class="text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">Other
+                            summary</h5>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="flex items-center">
+                            <div
+                                class="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400"
+                            >
+                                <icon-desktop class="h-4 w-4" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="mb-1 flex justify-between gap-2 text-xs font-semibold text-slate-500">
+                                    <span class="uppercase tracking-wide text-slate-700 dark:text-slate-200">CCMR rate</span>
+                                    <span
+                                        *ngIf="ccmrSummaryLoading"
+                                        class="shrink-0 text-slate-400 dark:text-slate-500"
+                                    >
+                                        Loading…
+                                    </span>
+                                    <span
+                                        *ngIf="!ccmrSummaryLoading"
+                                        class="shrink-0 whitespace-nowrap text-sky-600 dark:text-sky-400"
+                                    >
+                                        {{ ccmrRateDisplay }}
+                                    </span>
+                                </div>
+                                <p
+                                    *ngIf="ccmrSummaryError"
+                                    class="mb-1 text-[11px] text-danger"
+                                >
+                                    {{ ccmrSummaryError }}
+                                </p>
+                                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/80">
+                                    <div
+                                        class="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-400 transition-[width] duration-300"
+                                        [style.width.%]="ccmrSummaryLoading ? 0 : ccmrRateBarWidthPct"
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <div
+                                class="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
+                            >
+                                <icon-book class="h-4 w-4" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="mb-1 flex justify-between gap-2 text-xs font-semibold text-slate-500">
+                                    <span class="uppercase tracking-wide text-slate-700 dark:text-slate-200">Graduation rate</span>
+                                    <span
+                                        *ngIf="ccmrSummaryLoading"
+                                        class="shrink-0 text-slate-400 dark:text-slate-500"
+                                    >
+                                        Loading…
+                                    </span>
+                                    <span
+                                        *ngIf="!ccmrSummaryLoading"
+                                        class="shrink-0 whitespace-nowrap text-emerald-600 dark:text-emerald-400"
+                                    >
+                                        {{ gradRateDisplay }}
+                                    </span>
+                                </div>
+                                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/80">
+                                    <div
+                                        class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-[width] duration-300"
+                                        [style.width.%]="ccmrSummaryLoading ? 0 : ccmrGradBarWidthPct"
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <div
+                                class="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
+                            >
+                                <icon-users class="h-4 w-4" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="mb-1 flex justify-between gap-2 text-xs font-semibold text-slate-500">
+                                    <span class="uppercase tracking-wide text-slate-700 dark:text-slate-200">Teachers</span>
+                                    <span
+                                        *ngIf="ccmrSummaryLoading"
+                                        class="shrink-0 text-slate-400 dark:text-slate-500"
+                                    >
+                                        Loading…
+                                    </span>
+                                    <span
+                                        *ngIf="!ccmrSummaryLoading"
+                                        class="shrink-0 whitespace-nowrap text-amber-600 dark:text-amber-400"
+                                    >
+                                        {{ teachersRateDisplay }}
+                                    </span>
+                                </div>
+                                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700/80">
+                                    <div
+                                        class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400 transition-[width] duration-300"
+                                        [style.width.%]="ccmrSummaryLoading ? 0 : teachersBarWidthPct"
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance -->
+                <div
+                    class="panel flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-0 shadow-[0_4px_24px_-14px_rgba(15,23,42,0.1)] dark:border-slate-700 dark:bg-[#0e1726] dark:shadow-none">
+                    <div class="px-5 pb-2 pt-5">
+                        <h5 class="text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+                            Attendance</h5>
+                        <p
+                            *ngIf="attendanceSummaryLoading"
+                            class="mt-4 text-sm text-slate-500 dark:text-slate-400"
+                        >
+                            Loading attendance…
+                        </p>
+                        <h2
+                            *ngIf="!attendanceSummaryLoading"
+                            class="mt-2 text-4xl font-bold tracking-tight text-slate-900 dark:text-white"
+                        >
+                            {{ attendancePct }}%</h2>
+                    </div>
+                    <apx-chart *ngIf="attendanceChart && !attendanceSummaryLoading" [series]="attendanceChart.series" [chart]="attendanceChart.chart"
+                        [dataLabels]="attendanceChart.dataLabels" [stroke]="attendanceChart.stroke"
+                        [colors]="attendanceChart.colors" [labels]="attendanceChart.labels"
+                        [xaxis]="attendanceChart.xaxis" [yaxis]="attendanceChart.yaxis" [grid]="attendanceChart.grid"
+                        [tooltip]="attendanceChart.tooltip" [fill]="attendanceChart.fill"
+                        class="w-full bg-white dark:bg-[#0e1726]">
+                    </apx-chart>
+                </div>
+            </div>
+
+            <!-- ROW 4 — district-wide rankings (main dashboard only) -->
+            <div *ngIf="isDistrictHomeDashboard" class="grid gap-4 xl:grid-cols-2">
+                <!-- All Campuses Ranking based on Growth -->
+                <div class="panel h-full">
+                    <div class="mb-3 flex items-center justify-between dark:text-white-light">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">
+                            All Campuses Ranking based on Growth
+                        </h5>
+                    </div>
+                    <p
+                        *ngIf="campusChartLoading"
+                        class="text-xs text-slate-500 dark:text-slate-400"
+                    >
+                        Loading campus ranking…
+                    </p>
+                    <p
+                        *ngIf="campusMetricsError"
+                        class="text-xs text-danger"
+                    >
+                        {{ campusMetricsError }}
+                    </p>
+                    <p
+                        *ngIf="
+                            districtContext.bootstrapLoaded &&
+                            districtContext.isGrowthContextReady() &&
+                            !campusChartLoading &&
+                            !districtCampusGrowthRanking.length &&
+                            !campusMetricsError
+                        "
+                        class="text-xs text-slate-500 dark:text-slate-400"
+                    >
+                        No campus growth data for this selection.
+                    </p>
+                    <ul class="space-y-3 text-sm text-gray-500">
+                        <li
+                            *ngFor="let row of districtCampusGrowthRanking; trackBy: trackDistrictCampusGrowthRank"
+                            class="flex justify-between gap-3"
+                        >
+                            <span class="flex min-w-0 items-center">
+                                <icon-home class="mr-2 h-4 w-4 shrink-0 text-primary" />
+                                <span class="truncate">{{ row.campusName }}</span>
+                            </span>
+                            <span class="shrink-0 font-semibold text-success">&uarr; {{ formatNullablePct(row.growth) }}</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- All Academies Ranking based on CCMR -->
+                <div class="panel h-full">
+                    <div class="mb-3 flex items-center justify-between dark:text-white-light">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">All Academies Ranking based on
+                            CCMR
+                        </h5>
+                    </div>
+                    <p
+                        *ngIf="ccmrAcademyRankingLoading"
+                        class="text-xs text-slate-500 dark:text-slate-400"
+                    >
+                        Loading academy ranking…
+                    </p>
+                    <p
+                        *ngIf="ccmrAcademyRankingError"
+                        class="text-xs text-danger"
+                    >
+                        {{ ccmrAcademyRankingError }}
+                    </p>
+                    <p
+                        *ngIf="
+                            districtContext.bootstrapLoaded &&
+                            districtContext.isAttendanceContextReady() &&
+                            !ccmrAcademyRankingLoading &&
+                            !ccmrAcademyRanking.length &&
+                            !ccmrAcademyRankingError
+                        "
+                        class="text-xs text-slate-500 dark:text-slate-400"
+                    >
+                        No academy CCMR data for this selection.
+                    </p>
+                    <ul class="space-y-3 text-sm text-gray-500">
+                        <li
+                            *ngFor="let row of ccmrAcademyRanking; trackBy: trackCcmrAcademyRank"
+                            class="flex justify-between gap-3"
+                        >
+                            <span class="flex min-w-0 items-center">
+                                <icon-book class="mr-2 h-4 w-4 shrink-0 text-primary" />
+                                <span class="truncate">{{ row.school }}</span>
+                            </span>
+                            <span class="shrink-0 font-semibold text-success">
+                                &uarr; {{ formatCcmrPairPct(row.ccmrPct, row.gradPct) }}
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- ROW 5 — Top teachers / growth leaders (campus-category: merged campus-teacher-metrics) -->
+            <div *ngIf="isCampusCategoryView" class="grid gap-4 xl:grid-cols-2">
+                <p *ngIf="categoryTeacherMetricsError" class="col-span-full text-xs text-danger">
+                    {{ categoryTeacherMetricsError }}
+                </p>
+                <p
+                    *ngIf="categoryTeachersLoading"
+                    class="col-span-full text-sm text-slate-500 dark:text-slate-400"
+                >
+                    Loading teacher metrics…
+                </p>
+                <!-- Top 5 teachers (component score) -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 Teachers</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Name</th>
+                                    <th class="p-3">Subject</th>
+                                    <th class="p-3">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let t of categoryTopTeachers" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="flex items-center gap-2 p-3">{{ t.name }}</td>
+                                    <td class="p-3">{{ t.subjectLabel }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(t.componentScore) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !categoryTeachersLoading &&
+                                        !categoryTopTeachers.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="3" class="p-4 text-center text-gray-400">No teacher data for this category.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Top 5 classrooms (growth by classroom proxy) -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 Classrooms</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Instructor</th>
+                                    <th class="p-3">Grade</th>
+                                    <th class="p-3">Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let r of categoryTopGrowthLeaders" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="flex items-center gap-2 p-3">{{ r.instructorName }}</td>
+                                    <td class="p-3">{{ r.gradeLabel || '—' }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(r.growth) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !categoryTeachersLoading &&
+                                        !categoryTopGrowthLeaders.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="3" class="p-4 text-center text-gray-400">No classroom growth data for this category.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 5 — teacher classroom: Top students (chart from campus-teacher-student-metrics) -->
+            <div *ngIf="isTeacherDrillDownView" class="grid gap-4 xl:grid-cols-2">
+                <p *ngIf="campusMetricsError" class="col-span-full text-xs text-danger">
+                    {{ campusMetricsError }}
+                </p>
+                <p
+                    *ngIf="campusChartLoading"
+                    class="col-span-full text-sm text-slate-500 dark:text-slate-400"
+                >
+                    Loading student leaderboards…
+                </p>
+
+                <!-- Top 5 Students by score -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 students by component score</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Name</th>
+                                    <th class="p-3">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let s of teacherTopStudentsByScore" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="p-3">{{ s.studentName }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatStudentScore(s.componentScore) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !campusChartLoading &&
+                                        !teacherTopStudentsByScore.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="2" class="p-4 text-center text-gray-400">No student data for this classroom.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Top 5 Students by growth -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 students by growth</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Name</th>
+                                    <th class="p-3">Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let s of teacherTopStudentsByGrowth" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="p-3">{{ s.studentName }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(s.growth) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !campusChartLoading &&
+                                        !teacherTopStudentsByGrowth.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="2" class="p-4 text-center text-gray-400">No growth data for this classroom.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 5 — single campus: Top classrooms / students -->
+            <div *ngIf="isSingleCampusView" class="grid gap-4 xl:grid-cols-2">
+                <p *ngIf="campusMetricsError" class="col-span-full text-xs text-danger">
+                    {{ campusMetricsError }}
+                </p>
+                <p *ngIf="campusStudentsError" class="col-span-full text-xs text-danger">
+                    {{ campusStudentsError }}
+                </p>
+                <p
+                    *ngIf="campusChartLoading || campusStudentsLoading"
+                    class="col-span-full text-sm text-slate-500 dark:text-slate-400"
+                >
+                    Loading campus leaderboards…
+                </p>
+
+                <!-- Top 5 Classrooms -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 Classrooms</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Instructor</th>
+                                    <th class="p-3">Grade</th>
+                                    <th class="p-3">Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let r of campusTopClassrooms" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="flex items-center gap-2 p-3">
+                                        <div
+                                            class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-gray-200"
+                                        >
+                                            <icon-home class="h-4 w-4 text-primary" />
+                                        </div>
+                                        {{ r.instructorName }}
+                                    </td>
+                                    <td class="p-3">{{ r.gradeLabel }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(r.growth) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !campusChartLoading &&
+                                        !campusTopClassrooms.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="3" class="p-4 text-center text-gray-400">No classroom growth data for this campus.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Top 5 Students -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 Students</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Name</th>
+                                    <th class="p-3">Component score</th>
+                                    <th class="p-3">Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let s of campusTopStudents" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="flex items-center gap-2 p-3">
+                                        <div
+                                            class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-gray-200"
+                                        >
+                                            <icon-user class="h-4 w-4 text-primary" />
+                                        </div>
+                                        {{ s.studentName }}
+                                    </td>
+                                    <td class="p-3">{{ formatNullablePct(s.componentScore) }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(s.growth) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !campusStudentsLoading &&
+                                        !campusTopStudents.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="3" class="p-4 text-center text-gray-400">No student scores for this campus.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 5 — district home leaderboards -->
+            <div *ngIf="isDistrictHomeDashboard" class="grid gap-4 xl:grid-cols-2">
+                <p *ngIf="districtLeaderboardsError" class="col-span-full text-xs text-danger">
+                    {{ districtLeaderboardsError }}
+                </p>
+                <p
+                    *ngIf="districtLeaderboardsLoading"
+                    class="col-span-full text-sm text-slate-500 dark:text-slate-400"
+                >
+                    Loading leaderboards…
+                </p>
+                <!-- Top 5 Teachers -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 Teachers</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Name</th>
+                                    <th class="p-3">Subject</th>
+                                    <th class="p-3">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let t of districtHomeTopTeachers" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="p-3">{{ t.name }}</td>
+                                    <td class="p-3">{{ t.subjectLabel }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(t.summativeScore) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !districtLeaderboardsLoading &&
+                                        !districtHomeTopTeachers.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="3" class="p-4 text-center text-gray-400">No teacher data for this district.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Top 5 Classrooms -->
+                <div class="panel h-full w-full">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h5 class="text-sm font-semibold text-gray-800 dark:text-white">Top 5 Classrooms</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="w-full text-left text-sm text-gray-500">
+                            <thead class="bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th class="p-3">Instructor</th>
+                                    <th class="p-3">Grade</th>
+                                    <th class="p-3">Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let r of districtHomeTopClassrooms" class="border-b last:border-0 hover:bg-gray-50">
+                                    <td class="p-3">{{ r.instructorName }}</td>
+                                    <td class="p-3">{{ r.gradeLabel }}</td>
+                                    <td class="p-3 font-semibold text-success">{{ formatNullablePct(r.growth) }}</td>
+                                </tr>
+                                <tr
+                                    *ngIf="
+                                        !districtLeaderboardsLoading &&
+                                        !districtHomeTopClassrooms.length &&
+                                        districtContext.bootstrapLoaded
+                                    "
+                                >
+                                    <td colspan="3" class="p-4 text-center text-gray-400">No classroom growth data for this district.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+    </div>
+</div>
+
+<ngx-custom-modal #teacherStudentOverviewModal customClass="modal-top records-modal" class="no-footer">
+    <ng-template #modalHeader>
+        <div class="flex items-center gap-3">
+            <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary/20"
+            >
+                <icon-users-group class="h-4 w-4" />
+            </div>
+            <div class="min-w-0">
+                <div class="text-base font-bold text-[#0e1726] dark:text-white-light">Students</div>
+                <p class="truncate text-xs font-normal text-gray-500 dark:text-gray-400">
+                    {{ teacherName }} · {{ campusName }}
+                </p>
+            </div>
+        </div>
+    </ng-template>
+    <ng-template #modalBody>
+        <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+            <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                [disabled]="!canExportTeacherStudentOverview"
+                (click)="exportTeacherStudentOverview('excel')"
+            >
+                <icon-file class="h-5 w-5 ltr:mr-2 rtl:ml-2" />
+                EXCEL
+            </button>
+            <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                [disabled]="!canExportTeacherStudentOverview"
+                (click)="exportTeacherStudentOverview('print')"
+            >
+                <icon-printer class="h-5 w-5 ltr:mr-2 rtl:ml-2" />
+                PRINT
+            </button>
+        </div>
+
+        <p
+            *ngIf="!teacherStudentOverviewRows.length"
+            class="mb-4 rounded-lg bg-gray-100 px-4 py-8 text-center text-sm text-gray-500 dark:bg-[#1b2e4b] dark:text-gray-400"
+        >
+            No student data for this classroom.
+        </p>
+
+        <div
+            *ngIf="teacherStudentOverviewRows.length > 0"
+            class="datatable records-datatable teacher-student-overview-datatable"
+        >
+            <ng-datatable
+                [rows]="teacherStudentOverviewRows"
+                [columns]="teacherStudentOverviewColumns"
+                [columnFilter]="false"
+                [sortable]="true"
+                [search]="teacherStudentOverviewSearch"
+                [rowClass]="teacherStudentRowClass"
+                [pageSize]="10"
+                skin="whitespace-nowrap table-hover text-xs"
+                firstArrow='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 rtl:rotate-180"> <path d="M13 19L7 12L13 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path opacity="0.5" d="M16.9998 19L10.9998 12L16.9998 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </svg>'
+                lastArrow='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 rtl:rotate-180"> <path d="M11 19L17 12L11 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> <path opacity="0.5" d="M6.99976 19L12.9998 12L6.99976 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </svg> '
+                previousArrow='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 rtl:rotate-180"> <path d="M15 5L9 12L15 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </svg>'
+                nextArrow='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 rtl:rotate-180"> <path d="M9 5L15 12L9 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/> </svg>'
+            >
+                @for (field of teacherStudentDiffColumnFields; track field) {
+                <ng-template [slot]="field" let-value="data">
+                    @let diff = teacherStudentQuarterDiffValue(value, field);
+                    @if (diff != null) {
+                    <span
+                        class="flex items-center justify-center gap-1 font-bold"
+                        [ngClass]="diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : ''"
+                    >
+                        {{ diff }}
+                        @if (diff > 0) {
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3 w-3"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M12 19V6M5 12l7-7 7 7" />
+                        </svg>
+                        }
+                        @if (diff < 0) {
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            class="h-3 w-3"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M12 5v13M19 12l-7 7-7-7" />
+                        </svg>
+                        }
+                    </span>
+                    } @else {
+                    <span class="text-gray-400">—</span>
+                    }
+                </ng-template>
+                }
+            </ng-datatable>
+        </div>
+    </ng-template>
+</ngx-custom-modal>

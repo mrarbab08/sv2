@@ -1,0 +1,261 @@
+<div [ngClass]="{ 'dark text-white-dark': store.semidark }">
+    <nav
+        class="sidebar fixed bottom-0 top-0 z-50 h-full min-h-screen w-[260px] shadow-[5px_0_25px_0_rgba(94,92,154,0.1)] transition-all duration-300">
+        <div class="h-full bg-white dark:bg-[#0e1726]">
+            <div class="flex items-center justify-between px-4 py-3">
+                <a routerLink="/dashboard" class="main-logo flex shrink-0 items-center">
+                    <img class="ml-[5px] w-8 flex-none rounded" src="/assets/images/hat-logo.jpg" alt="" />
+                    <span
+                        class="align-middle text-xl font-semibold dark:text-white-light lg:inline ltr:ml-1.5 rtl:mr-1.5">S-IMPLIFY</span>
+                </a>
+                <a href="javascript:;"
+                    class="collapse-icon flex h-8 w-8 items-center rounded-full transition duration-300 hover:bg-gray-500/10 hover:text-primary dark:text-white-light dark:hover:bg-dark-light/10 rtl:rotate-180"
+                    (click)="storeData.dispatch({ type: 'toggleSidebar'})">
+                    <icon-carets-down class="m-auto rotate-90" />
+                </a>
+            </div>
+            <ng-scrollbar
+                class="relative !h-[calc(100vh-80px)] overflow-x-hidden"
+                appearance="compact"
+                orientation="vertical"
+            >
+                <ul class="relative space-y-0.5 p-4 py-0 font-semibold">
+                    @if (!authService.isTeacherRole()) {
+                    <li class="menu nav-item">
+                        <a routerLink="/dashboard" class="nav-link group" routerLinkActive="active"
+                            [routerLinkActiveOptions]="{exact: true}" (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    {{ 'dashboard' | translate }}
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+                    }
+                    <h2
+                        class="-mx-4 mb-1 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08]">
+                        <icon-minus class="hidden h-5 w-4 flex-none" />
+                        <span>CAMPUSES</span>
+                    </h2>
+
+                    @for (group of (campusNavGroups$ | async) ?? []; track group.key) {
+                    <li class="accordion menu nav-item">
+                        <button type="button" class="nav-link group w-full"
+                            [ngClass]="{ active: activeDropdown.includes(group.key) }"
+                            (click)="toggleAccordion(group.key)">
+                            <div class="flex min-w-0 flex-1 items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="truncate text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3"
+                                    [title]="group.name"
+                                >
+                                    {{ group.name }}
+                                </span>
+                            </div>
+                            <div class="shrink-0"
+                                [ngClass]="{ 'rtl:rotate-90 -rotate-90': !activeDropdown.includes(group.key) }">
+                                <icon-caret-down />
+                            </div>
+                        </button>
+                        <div [class.accordion-collapsed]="!activeDropdown.includes(group.key)"
+                            class="accordion-content">
+                            <ul class="sub-menu text-gray-500">
+                                @for (campus of group.campuses; track campus.campusId) {
+                                <li class="min-w-0">
+                                    <a
+                                        [routerLink]="['/dashboard/campus', campusRouteSlug(campus)]"
+                                        routerLinkActive="active"
+                                        class="min-w-0 overflow-hidden"
+                                        [title]="campus.campusName"
+                                        (click)="toggleMobileMenu()"
+                                    >
+                                        <span class="truncate">{{ campus.campusName }}</span>
+                                    </a>
+                                </li>
+                                }
+                            </ul>
+                        </div>
+                    </li>
+                    }
+                    <h2
+                        class="-mx-4 mb-1 mt-4 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08]">
+                        <icon-minus class="hidden h-5 w-4 flex-none" />
+                        <span>Standards & CCMR</span>
+                    </h2>
+
+                    <li class="nav-item">
+                        <a routerLink="/academies/standards-matrix" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Standards
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    @if (!authService.isTeacherRole()) {
+                    <li class="nav-item">
+                        <a routerLink="/academies/ccmr" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    CCMR
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+                    }
+
+                    <h2
+                        class="-mx-4 mb-1 mt-4 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08]">
+                        <icon-minus class="hidden h-5 w-4 flex-none" />
+                        <span>{{ authService.canAccessTtess() ? 'T-TESS & STUDENTS' : 'STUDENTS' }}</span>
+                    </h2>
+
+                    @if (!authService.isTeacherRole() && authService.canAccessTtess()) {
+                    <li class="nav-item">
+                        <a routerLink="/t-tess" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    T-TESS
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+                    }
+
+                    <li class="nav-item">
+                        <a routerLink="/students" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Students
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a routerLink="/classroom-observation" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-eye class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Classroom Observation
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    @if (!authService.isTeacherRole()) {
+                    <h2
+                        class="-mx-4 mb-1 mt-4 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08]">
+                        <icon-minus class="hidden h-5 w-4 flex-none" />
+                        <span>ATTENDANCE</span>
+                    </h2>
+
+                    <li class="nav-item">
+                        <a routerLink="/attendance" class="group nav-link" routerLinkActive="active"
+                            [routerLinkActiveOptions]="{ exact: true }"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Campus Attendance
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a routerLink="/attendance/individual" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-dashboard class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Individual Attendance
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+                    }
+
+                    <h2
+                        class="-mx-4 mb-1 mt-4 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08]">
+                        <icon-minus class="hidden h-5 w-4 flex-none" />
+                        <span>USER & SETUPS</span>
+                    </h2>
+
+                    <li class="nav-item">
+                        <a routerLink="/users/list" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-users class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Users
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    @if (authService.isSuperAdminRole()) {
+                    <li class="nav-item">
+                        <a routerLink="/user-setups" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-forms class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Setups
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a routerLink="/data-uploads" class="group nav-link" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-forms class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Data uploads
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+                    }
+
+                    <li class="nav-item">
+                        <a href="javascript:;" class="group nav-link" (click)="signOut()">
+                            <div class="flex items-center">
+                                <icon-menu-chat class="shrink-0 group-hover:!text-primary" />
+                                <span
+                                    class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Logout
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                </ul>
+            </ng-scrollbar>
+        </div>
+    </nav>
+</div>

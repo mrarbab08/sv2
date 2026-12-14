@@ -1,0 +1,44 @@
+# Dev: SQL Server + app (live code via volume). Run: docker compose -f docker-compose.dev.yml up --build
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: simplify-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-change-me}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - simplify
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: simplify-app
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:sqlserver://db:1433;databaseName=simplify_db;encrypt=true;trustServerCertificate=true"
+      SPRING_DATASOURCE_USERNAME: "sa"
+      SPRING_DATASOURCE_PASSWORD: "${MSSQL_SA_PASSWORD:-change-me}"
+      JWT_SECRET: "${JWT_SECRET:-change-me}"
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    networks:
+      - simplify
+    command: mvn spring-boot:run
+
+volumes:
+  sqlserver-data:
+
+networks:
+  simplify:
+    driver: bridge
