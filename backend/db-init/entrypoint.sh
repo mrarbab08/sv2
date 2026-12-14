@@ -24,6 +24,7 @@ SQL_FILES=(
   classroom_observation_v5
   classroom_observation_seed
   classroom_observation_year_scope
+  classroom_observation_teacher_identity_v2
 )
 
 log() { printf '[db-init] %s\n' "$*"; }

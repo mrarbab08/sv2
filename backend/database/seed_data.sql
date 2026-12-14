@@ -155,13 +155,10 @@ VALUES
 -- Principal assignment is seeded after campuses (section 9).
 -- =============================================================================
 
-INSERT INTO dbo.UserRoleAssignments (UserId, RoleId, RoleDescription, stateId, DistrictId, CampusId, TeacherId, IsActive)
-SELECT u.UserId, r.RoleId, r.Description, 1, NULL, NULL, NULL, 1
-FROM dbo.Users u
-CROSS JOIN dbo.Roles r
-WHERE u.Email = N'admin@example.com'
-  AND r.RoleName = N'SuperAdmin';
--- GO
+-- The SuperAdmin assignment is intentionally not seeded: an active placeholder
+-- SuperAdmin would block the one-time INITIAL_ADMIN_* bootstrap. It is created
+-- once on a fresh database by the bootstrap (or by register/super-admin while
+-- no SuperAdmin exists).
 
 INSERT INTO dbo.UserRoleAssignments (UserId, RoleId, RoleDescription, stateId, DistrictId, CampusId, TeacherId, IsActive)
 SELECT u.UserId, r.RoleId, r.Description, 1, 1, NULL, NULL, 1

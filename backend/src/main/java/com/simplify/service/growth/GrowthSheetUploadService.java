@@ -25,6 +25,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.simplify.config.UploadWorkerProperties;
@@ -51,6 +53,7 @@ import com.simplify.repository.StudentGrowthRecordWriteRow;
 import com.simplify.repository.StudentRepository;
 import com.simplify.repository.DistrictSubjectRepository;
 import com.simplify.repository.TeacherRepository;
+import com.simplify.service.classroom.TeacherIdentityService;
 import com.simplify.service.common.DistrictQuarterLookup;
 
 /**
@@ -106,6 +109,7 @@ public class GrowthSheetUploadService {
     private final UploadWorkerProperties uploadWorkerProperties;
     private final GrowthSheetUploadWorker growthSheetUploadWorker;
     private final GrowthSheetUploadStatusService uploadStatusService;
+    private final TeacherIdentityService teacherIdentityService;
 
     /** Cached: grade code (lowercase) -> GradeId. */
     private volatile Map<String, Integer> gradeCodeToIdCache;
@@ -124,7 +128,8 @@ public class GrowthSheetUploadService {
                                     RawscoresRepository rawscoresRepository,
                                     UploadWorkerProperties uploadWorkerProperties,
                                     @Lazy GrowthSheetUploadWorker growthSheetUploadWorker,
-                                    GrowthSheetUploadStatusService uploadStatusService) {
+                                    GrowthSheetUploadStatusService uploadStatusService,
+                                    TeacherIdentityService teacherIdentityService) {
         this.uploadRepository = uploadRepository;
         this.parser = parser;
         this.districtRepository = districtRepository;
@@ -140,6 +145,7 @@ public class GrowthSheetUploadService {
         this.uploadWorkerProperties = uploadWorkerProperties;
         this.growthSheetUploadWorker = growthSheetUploadWorker;
         this.uploadStatusService = uploadStatusService;
+        this.teacherIdentityService = teacherIdentityService;
     }
 
     // ==================== Public API ====================
@@ -290,6 +296,34 @@ public class GrowthSheetUploadService {
             upload.setSkippedCount(result.errors().size());
             upload.setErrorMessage(result.errors().isEmpty() ? null : "[" + String.join(",", result.errors()) + "]");
             uploadRepository.save(upload);
+
+            // Keep the Classroom Observation roster in step with this year's growth data.
+            // Runs AFTER this upload commits (a separate transaction here would otherwise
+            // wait forever on the uncommitted Teachers rows) and never invalidates the upload.
+            final List<TeacherIdentityService.TeacherName> identityRows = new ArrayList<>();
+            for (GrowthSheetRowDto row : validResult.validRows()) {
+                identityRows.add(new TeacherIdentityService.TeacherName(
+                        row.getTeacherIdExternal(), row.getTeacherFirstName(), row.getTeacherLastName()));
+            }
+            Runnable syncRoster = () -> {
+                try {
+                    teacherIdentityService.syncYearRoster(
+                            request.getDistrictId(), request.getAcademicYearId(), identityRows,
+                            "Growth sheet upload identity sync");
+                } catch (RuntimeException identityError) {
+                    log.warn("Classroom Observation roster sync failed for upload id={}", uploadId, identityError);
+                }
+            };
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        syncRoster.run();
+                    }
+                });
+            } else {
+                syncRoster.run();
+            }
 
             log.info(
                     "Growth upload id={} rows={} inserted={} updated={} skipped={} timingMs parse={} lookup={} teachers={} students={} growth={} total={}",

@@ -47,6 +47,7 @@ public class ClassroomObservationService {
     private final ObservationSettingRepository settingRepository;
     private final ObservationUploadRepository uploadRepository;
     private final ObservationTeacherProfileRepository teacherProfileRepository;
+    private final ObservationTeacherAliasRepository teacherAliasRepository;
     private final CurrentUserService currentUserService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -70,6 +71,7 @@ public class ClassroomObservationService {
             ObservationSettingRepository settingRepository,
             ObservationUploadRepository uploadRepository,
             ObservationTeacherProfileRepository teacherProfileRepository,
+            ObservationTeacherAliasRepository teacherAliasRepository,
             CurrentUserService currentUserService) {
         this.templateRepository = templateRepository;
         this.observationRepository = observationRepository;
@@ -87,6 +89,7 @@ public class ClassroomObservationService {
         this.settingRepository = settingRepository;
         this.uploadRepository = uploadRepository;
         this.teacherProfileRepository = teacherProfileRepository;
+        this.teacherAliasRepository = teacherAliasRepository;
         this.currentUserService = currentUserService;
     }
 
@@ -1532,6 +1535,23 @@ public class ClassroomObservationService {
                 : teacherProfileRepository
                         .findByTeacherIdAndAcademicYearId(requestedId, year.getAcademicYearId())
                         .orElse(null);
+        // Name-first identity: the canonical teacher is the normalized full name, so an entry
+        // with a new ID but an existing name targets that teacher instead of duplicating it.
+        String normalizedName = TeacherIdentityService.normalizeName(firstName, lastName);
+        ObservationTeacherProfile byName = teacherProfileRepository
+                .findByDistrictIdAndAcademicYearId(v.districtId(), year.getAcademicYearId()).stream()
+                .filter(p -> TeacherIdentityService.normalizeName(p.getFirstName(), p.getLastName())
+                        .equals(normalizedName))
+                .filter(p -> byId == null || p.getTeacherId().equals(byId.getTeacherId()))
+                .findFirst().orElse(null);
+        if (byInstructor == null && byId == null && byName != null) byInstructor = byName;
+        if (byName != null && byInstructor != null
+                && !byName.getTeacherId().equals(byInstructor.getTeacherId())) {
+            // The ID already belongs to a different canonical name. Never rewrite that
+            // teacher just because the ID was typed again.
+            throw new IllegalArgumentException("Instructor ID " + instructorId
+                    + " is already used by another teacher name. Use a different ID.");
+        }
 
         if (byInstructor != null || byId != null) {
             ObservationTeacherProfile existing = byInstructor != null ? byInstructor : byId;
@@ -1575,6 +1595,7 @@ public class ClassroomObservationService {
             applyProfile(target, v, year, target.getTeacherId(), storedInstructorId,
                     firstName, lastName, email, teaId, campus, grades, subjects, status);
             teacherProfileRepository.saveAndFlush(target);
+            recordAlias(v, year, target, instructorId);
             return new TeacherSaveResult(target.getTeacherId(), false);
         }
 
@@ -1609,7 +1630,34 @@ public class ClassroomObservationService {
                     "Instructor ID " + instructorId + " already exists for " + year.getYearLabel()
                             + ". Reload the roster and try again.", null);
         }
+        recordAlias(v, year, profile, instructorId);
         return new TeacherSaveResult(teacher.getTeacherId(), true);
+    }
+
+    private void recordAlias(Viewer v, AcademicYear year, ObservationTeacherProfile profile,
+                             String instructorId) {
+        if (isBlank(instructorId)) return;
+        String id = instructorId.trim();
+        boolean exists = teacherAliasRepository
+                .findByDistrictIdAndAcademicYearIdAndTeacherId(
+                        v.districtId(), year.getAcademicYearId(), profile.getTeacherId())
+                .stream()
+                .anyMatch(a -> a.getInstructorId() != null && a.getInstructorId().equalsIgnoreCase(id));
+        if (exists) return;
+        ObservationTeacherAlias alias = new ObservationTeacherAlias();
+        alias.setDistrictId(v.districtId());
+        alias.setAcademicYearId(year.getAcademicYearId());
+        alias.setTeacherId(profile.getTeacherId());
+        alias.setInstructorId(truncate(id, 200));
+        alias.setInstructorName(truncate(TeacherIdentityService.normalizeName(
+                profile.getFirstName(), profile.getLastName()), 300));
+        alias.setCampusId(profile.getCampusId());
+        alias.setGradesCsv(profile.getGradesCsv());
+        alias.setSubjectsCsv(profile.getSubjectsCsv());
+        alias.setSource("Manual Classroom Observation entry");
+        alias.setCreatedAt(Instant.now());
+        alias.setCreatedBy(v.name());
+        teacherAliasRepository.save(alias);
     }
 
     private void applyProfile(ObservationTeacherProfile profile, Viewer v, AcademicYear year,
