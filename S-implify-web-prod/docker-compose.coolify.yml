@@ -1,0 +1,23 @@
+# =============================================================================
+# Coolify production frontend: Angular static build served by Nginx.
+#
+# Coolify resource settings:
+#   Base Directory : /S-implify-web-prod
+#   Compose file   : docker-compose.coolify.yml
+#   Domain         : https://sv2.nataxdigital.online  -> service `web`, port 80
+#
+# No published host port, no source bind mount, no ng serve.
+# The existing development compose file (docker-compose.yml) is unchanged.
+# =============================================================================
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      args:
+        API_URL: "${API_URL:-https://sv2-api.nataxdigital.online/api}"
+        AUTH_API_URL: "${AUTH_API_URL:-https://sv2-api.nataxdigital.online/api/auth}"
+    expose:
+      - "80"
+    restart: unless-stopped

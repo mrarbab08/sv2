@@ -110,6 +110,11 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already registered");
         }
+        // The public endpoint may create the very first SuperAdmin only. Once one exists,
+        // further SuperAdmins must be created by an authenticated admin, never anonymously.
+        if (userRoleAssignmentRepository.existsActiveByRoleName(ROLE_SUPER_ADMIN)) {
+            throw new IllegalArgumentException("A SuperAdmin already exists. Sign in with the existing admin account.");
+        }
 
         Role superAdminRole = roleRepository.findByRoleName(ROLE_SUPER_ADMIN)
                 .orElseThrow(() -> new IllegalStateException("SuperAdmin role not found in database. Run seed_data.sql."));
