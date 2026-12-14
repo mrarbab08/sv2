@@ -24,11 +24,21 @@ RUN sed -i -E "/authApiUrl:/ s|'[^']*'|'${AUTH_API_URL}'|" src/environments/envi
 RUN npm run build -- --configuration production
 
 # Fail the image build if the bundle still points at a local or legacy API.
-RUN if grep -RIl --include='*.js' -e 'localhost:8080' -e 'api\.s-implify\.tech' dist; then \
-      echo 'ERROR: stale API URL found in the production bundle' >&2; exit 1; \
-    fi \
- && grep -RIl --include='*.js' -F "${API_URL}" dist >/dev/null \
- && echo 'API URL verified in the production bundle.'
+# Alpine (node:22-alpine) ships BusyBox grep, which has no GNU --include/-R:
+# walk the files with find and let grep test each file.
+RUN set -eu; \
+    [ -n "${API_URL}" ] || { echo 'ERROR: API_URL build arg is missing' >&2; exit 1; }; \
+    [ -n "${AUTH_API_URL}" ] || { echo 'ERROR: AUTH_API_URL build arg is missing' >&2; exit 1; }; \
+    [ -d dist ] || { echo 'ERROR: Angular output directory dist is missing' >&2; exit 1; }; \
+    js_files="$(find dist -type f -name '*.js' | wc -l)"; \
+    [ "${js_files}" -gt 0 ] || { echo 'ERROR: no compiled JS found in dist' >&2; exit 1; }; \
+    stale="$(find dist -type f -name '*.js' -exec grep -lF -e 'localhost:8080' -e 'api.s-implify.tech' {} \;)"; \
+    [ -z "${stale}" ] || { printf '%s\n' "${stale}" >&2; echo 'ERROR: stale API URL found in the production bundle' >&2; exit 1; }; \
+    has_api="$(find dist -type f -name '*.js' -exec grep -lF -e "${API_URL}" {} \;)"; \
+    [ -n "${has_api}" ] || { echo "ERROR: API_URL ${API_URL} not found in the production bundle" >&2; exit 1; }; \
+    has_auth="$(find dist -type f -name '*.js' -exec grep -lF -e "${AUTH_API_URL}" {} \;)"; \
+    [ -n "${has_auth}" ] || { echo "ERROR: AUTH_API_URL ${AUTH_API_URL} not found in the production bundle" >&2; exit 1; }; \
+    echo 'API URL verified in the production bundle.'
 
 FROM nginx:1.27-alpine AS runtime
 
