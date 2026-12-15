@@ -24,7 +24,7 @@ public interface ObservationTeacherProfileRepository
     List<ObservationTeacherProfile> findByDistrictIdAndAcademicYearIdAndTeacherId(
             Integer districtId, Integer academicYearId, Integer teacherId);
 
-    Optional<ObservationTeacherProfile> findByDistrictIdAndAcademicYearIdAndInstructorIdIgnoreCase(
+    List<ObservationTeacherProfile> findByDistrictIdAndAcademicYearIdAndInstructorIdIgnoreCase(
             Integer districtId, Integer academicYearId, String instructorId);
 
     Optional<ObservationTeacherProfile> findFirstByDistrictIdAndAcademicYearIdAndEmailIgnoreCase(

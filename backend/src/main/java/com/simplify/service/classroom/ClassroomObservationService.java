@@ -1527,10 +1527,9 @@ public class ClassroomObservationService {
         boolean overwrite = Boolean.TRUE.equals(bool(body.get("overwrite")));
         String teaId = text(body.get("teaId"));
 
-        ObservationTeacherProfile byInstructor = teacherProfileRepository
+        List<ObservationTeacherProfile> byInstructorRows = teacherProfileRepository
                 .findByDistrictIdAndAcademicYearIdAndInstructorIdIgnoreCase(
-                        v.districtId(), year.getAcademicYearId(), instructorId)
-                .orElse(null);
+                        v.districtId(), year.getAcademicYearId(), instructorId);
         ObservationTeacherProfile byId = requestedId == null ? null
                 : teacherProfileRepository
                         .findByTeacherIdAndAcademicYearId(requestedId, year.getAcademicYearId())
@@ -1544,6 +1543,22 @@ public class ClassroomObservationService {
                         .equals(normalizedName))
                 .filter(p -> byId == null || p.getTeacherId().equals(byId.getTeacherId()))
                 .findFirst().orElse(null);
+        // A source Instructor ID can be shared by several canonical names (the sheets reused
+        // 16 IDs). Resolve it by the typed name; never pick one arbitrarily.
+        ObservationTeacherProfile byInstructor = null;
+        if (byInstructorRows.size() == 1) {
+            byInstructor = byInstructorRows.get(0);
+        } else if (!byInstructorRows.isEmpty()) {
+            byInstructor = byInstructorRows.stream()
+                    .filter(p -> TeacherIdentityService.normalizeName(p.getFirstName(), p.getLastName())
+                            .equals(normalizedName))
+                    .findFirst().orElse(null);
+            if (byInstructor == null) {
+                throw new IllegalArgumentException("Instructor ID " + instructorId
+                        + " is shared by " + byInstructorRows.size()
+                        + " teacher names. Enter the matching teacher name.");
+            }
+        }
         if (byInstructor == null && byId == null && byName != null) byInstructor = byName;
         if (byName != null && byInstructor != null
                 && !byName.getTeacherId().equals(byInstructor.getTeacherId())) {
