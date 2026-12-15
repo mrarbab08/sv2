@@ -27,6 +27,11 @@ SQL_FILES=(
   classroom_observation_teacher_identity_v2
 )
 
+# Additive, idempotent migrations also applied to an already-initialized DB.
+MIGRATIONS=(
+  classroom_observation_teacher_identity_v2
+)
+
 log() { printf '[db-init] %s\n' "$*"; }
 
 export SQLCMDPASSWORD="$SA_PASSWORD"
@@ -55,7 +60,14 @@ db_exists="$(scalar "SELECT CASE WHEN DB_ID('${DB_NAME}') IS NULL THEN 0 ELSE 1 
 if [ "$db_exists" = "1" ]; then
   initialized="$(scalar "SELECT CASE WHEN OBJECT_ID('${DB_NAME}.dbo.Users','U') IS NULL THEN 0 ELSE 1 END;")"
   if [ "$initialized" = "1" ]; then
-    log "${DB_NAME} is already initialized; leaving it untouched."
+    # Never reseed or overwrite an initialized database. Only the additive,
+    # idempotent migrations below are applied, so a redeploy can add schema
+    # that a new application version validates at startup.
+    log "${DB_NAME} is already initialized; applying additive migrations only."
+    for file in "${MIGRATIONS[@]}"; do
+      log "applying migration ${file}.sql"
+      "${base[@]}" -b -I -d "$DB_NAME" -i "/sql/${file}.sql"
+    done
     exit 0
   fi
   log "ERROR: ${DB_NAME} exists but has no dbo.Users. Refusing to modify a partial database."
