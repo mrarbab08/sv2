@@ -56,6 +56,7 @@ a{color:inherit;text-decoration:none}
 .aurora .bar1{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .aurora .bar2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:22px}
 .glass{display:inline-flex;gap:2px;padding:4px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);max-width:100%;overflow-x:auto}
+.glass.dd-host{overflow:visible;flex-wrap:wrap}
 .glass button{height:36px;padding:0 14px;border:0;border-radius:10px;background:none;color:#C9CEF2;font-weight:600;font-size:13px;white-space:nowrap}
 .glass button:hover{color:#fff}
 .glass button.on{background:#fff;color:var(--navy)}
@@ -1299,7 +1300,7 @@ function pEditor(r) {
   }
   const hdr = { crumb: '<a href="#/setup" style="color:#C9CEF2">Classroom Observation Setup</a> / Tool', title: esc(t.name), lede: `${esc(t.source)} · live version v${live.version} · ${live.status}`, actions: '',
     below: `<div class="bar2" style="margin-top:18px"><div class="glass">${[['edit', 'Questions'], ['preview', 'Preview'], ['versions', `Versions (${vs.length})`]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="edTab" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="glass"><span class="lvl-lbl">Subject</span>${dd('tsubject', t.subject, [{ v: 'Math', l: 'Math' }, { v: 'RLA', l: 'RLA' }], { variant: 'dark', aria: 'Subject' })}<span class="lvl-lbl">Type</span>${dd('tlt', t.lessonType, t.subject === 'Math' ? [{ v: 'Math', l: 'All Math lessons' }] : [{ v: 'Comprehension', l: 'RLA Comprehension' }, { v: 'Foundational Skills', l: 'K–3 Foundational Skills' }], { variant: 'dark', aria: 'Assessment type' })}</div></div>
+      <div class="glass dd-host"><span class="lvl-lbl">Subject</span>${dd('tsubject', t.subject, [{ v: 'Math', l: 'Math' }, { v: 'RLA', l: 'RLA' }], { variant: 'dark', aria: 'Subject' })}<span class="lvl-lbl">Type</span>${dd('tlt', t.lessonType, t.subject === 'Math' ? [{ v: 'Math', l: 'All Math lessons' }] : [{ v: 'Comprehension', l: 'RLA Comprehension' }, { v: 'Foundational Skills', l: 'K–3 Foundational Skills' }], { variant: 'dark', aria: 'Assessment type' })}</div></div>
       <div class="row" style="gap:4px;margin-top:12px"><span class="lvl-lbl" style="padding-left:0">Grades</span>${GRADES.map((g) => `<button class="gp ${t.grades.includes(g) ? 'on' : ''}" style="${t.grades.includes(g) ? 'background:#fff;color:#11143A;border-color:#fff' : 'background:transparent;color:#A9B0E4;border-color:rgba(255,255,255,.2)'}" data-act="tGrade" data-v="${g}">${g}</button>`).join('')}</div>`, hideNav: true };
   body = `${hasDraft ? `<section class="publish-bar"><span class="status s-busy">Unpublished changes</span><input class="input" style="flex:1;min-width:200px;min-height:38px" placeholder="What changed? Shown in version history" value="${esc(UI.note)}" data-on="note" aria-label="Change note"><button class="btn ghost sm" data-act="discard">Discard</button><button class="btn sm" data-act="publish">Publish as v${(vs[0]?.version ?? 0) + 1}</button></section>` : ''}
     ${UI.published && UI.published.id === id ? `<div class="ok"><b>Published v${UI.published.v}.</b> New observations use it from now on. ${UI.published.n} submitted observations stay on their earlier versions, unchanged.</div>` : ''}
