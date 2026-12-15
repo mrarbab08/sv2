@@ -306,6 +306,7 @@ public class GrowthSheetUploadService {
                         row.getTeacherIdExternal(), row.getTeacherFirstName(), row.getTeacherLastName()));
             }
             Runnable syncRoster = () -> {
+                log.info("CO roster sync starting for upload id={}", uploadId);
                 try {
                     teacherIdentityService.syncYearRoster(
                             request.getDistrictId(), request.getAcademicYearId(), identityRows,
@@ -315,6 +316,7 @@ public class GrowthSheetUploadService {
                 }
             };
             if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                log.info("CO roster sync scheduled after commit for upload id={}", uploadId);
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {

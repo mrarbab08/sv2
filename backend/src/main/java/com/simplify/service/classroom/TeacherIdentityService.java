@@ -73,6 +73,7 @@ public class TeacherIdentityService {
     public SyncResult syncYearRoster(Integer districtId, Integer academicYearId,
                                      Collection<TeacherName> rows, String source) {
         if (districtId == null || academicYearId == null || rows == null || rows.isEmpty()) {
+            log.info("CO identity sync skipped: district={} year={} rows={}", districtId, academicYearId, rows == null ? null : rows.size());
             return new SyncResult(0, 0, 0, 0, List.of());
         }
         List<String> conflicts = new ArrayList<>();
@@ -100,7 +101,10 @@ public class TeacherIdentityService {
                         + " names: " + String.join(" / ", e.getValue()));
             }
         }
-        if (idsByName.isEmpty()) return new SyncResult(0, 0, 0, 0, conflicts);
+        if (idsByName.isEmpty()) {
+            log.info("CO identity sync skipped: no usable instructor name/id pairs in {} rows", rows.size());
+            return new SyncResult(0, 0, 0, 0, conflicts);
+        }
 
         Map<String, Growth> growth = loadGrowth(districtId, academicYearId);
         Map<String, Campus> campusesByCode = new HashMap<>();

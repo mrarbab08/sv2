@@ -39,7 +39,7 @@ public class GrowthSheetParser {
         putAliases("campus id", "campusid", "campus_id", "current campus", "currentcampus");
         // Teacher
         putAliases("teacher id", "teacherid", "instructor id", "instructorid", "instructor_id", "teacher id external", "teacher_id");
-        putAliases("instructor", "instructor name", "instructorname", "instructor_name");  // single column "Last, First" → Teachers table
+        putAliases("instructor", "instructor name", "instructorname", "instructor_name", "current instructor", "currentinstructor", "teacher name", "teachername");  // single column "Last, First" → Teachers table
         // Assessment
         putAliases("staar", "staar score", "staarscore", "staar_score");
         // STAAR Per Level: calculated at runtime, not read from sheet (stored as null on upload)
