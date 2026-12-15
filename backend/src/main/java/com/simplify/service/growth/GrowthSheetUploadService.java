@@ -165,7 +165,15 @@ public class GrowthSheetUploadService {
         studentGrowthRecordRepository.deleteByGrowthSheetUploadId(growthSheetUploadId);
         studentRepository.clearGrowthSheetUploadId(growthSheetUploadId);
         teacherRepository.clearGrowthSheetUploadId(growthSheetUploadId);
+        Integer districtId = upload.getDistrictId();
+        Integer academicYearId = upload.getAcademicYearId();
         uploadRepository.deleteById(growthSheetUploadId);
+        // The Classroom Observation roster follows the growth data: entries that existed only
+        // because of the deleted sheet are pruned (observations, manual entries and other
+        // years are always kept).
+        if (districtId != null && academicYearId != null) {
+            teacherIdentityService.pruneYearRoster(districtId, academicYearId);
+        }
     }
 
     /**

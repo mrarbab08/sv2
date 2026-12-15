@@ -27,4 +27,6 @@ public interface ObservationRepository extends JpaRepository<Observation, Intege
             Integer teacherId, Integer academicYearId);
 
     long countByTeacherIdAndStatus(Integer teacherId, String status);
+
+    boolean existsByTeacherIdAndAcademicYearId(Integer teacherId, Integer academicYearId);
 }

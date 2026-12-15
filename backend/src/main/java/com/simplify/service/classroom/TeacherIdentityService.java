@@ -33,6 +33,7 @@ public class TeacherIdentityService {
 
     public record TeacherName(String instructorId, String firstName, String lastName) { }
     public record SyncResult(int names, int aliases, int profilesCreated, int profilesUpdated, List<String> conflicts) { }
+    public record PruneResult(int aliasesRemoved, int profilesRemoved) { }
 
     private static final class Growth {
         final Map<String, Long> campusCounts = new HashMap<>();
@@ -44,6 +45,7 @@ public class TeacherIdentityService {
     private final ObservationTeacherAliasRepository aliasRepository;
     private final TeacherRepository teacherRepository;
     private final CampusRepository campusRepository;
+    private final ObservationRepository observationRepository;
 
     @PersistenceContext
     private EntityManager em;
@@ -51,11 +53,13 @@ public class TeacherIdentityService {
     public TeacherIdentityService(ObservationTeacherProfileRepository profileRepository,
                                   ObservationTeacherAliasRepository aliasRepository,
                                   TeacherRepository teacherRepository,
-                                  CampusRepository campusRepository) {
+                                  CampusRepository campusRepository,
+                                  ObservationRepository observationRepository) {
         this.profileRepository = profileRepository;
         this.aliasRepository = aliasRepository;
         this.teacherRepository = teacherRepository;
         this.campusRepository = campusRepository;
+        this.observationRepository = observationRepository;
     }
 
     public static String normalizeName(String firstName, String lastName) {
@@ -251,6 +255,61 @@ public class TeacherIdentityService {
         log.info("CO identity sync district={} year={} names={} aliasesAdded={} profilesCreated={} profilesUpdated={} conflicts={}",
                 districtId, academicYearId, idsByName.size(), aliasCount, created, updated, conflicts.size());
         return new SyncResult(idsByName.size(), aliasCount, created, updated, conflicts);
+    }
+
+    /**
+     * Removes roster entries that only existed because of growth data that is no longer present
+     * (for example after an upload is deleted). Teachers with observations, manual aliases or
+     * growth left in the year are kept. Year-scoped and idempotent.
+     */
+    @Transactional
+    public PruneResult pruneYearRoster(Integer districtId, Integer academicYearId) {
+        if (districtId == null || academicYearId == null) return new PruneResult(0, 0);
+
+        Set<String> present = new HashSet<>();
+        List<?> growthIds = em.createNativeQuery("""
+                        SELECT DISTINCT LOWER(LTRIM(RTRIM(s.TeacherId)))
+                        FROM dbo.StudentGrowthRecords s
+                        WHERE s.DistrictId = :districtId AND s.AcademicYearId = :academicYearId
+                          AND s.TeacherId IS NOT NULL AND LTRIM(RTRIM(s.TeacherId)) <> ''
+                        """)
+                .setParameter("districtId", districtId)
+                .setParameter("academicYearId", academicYearId)
+                .getResultList();
+        for (Object id : growthIds) present.add(normalizeId(String.valueOf(id)));
+
+        int aliasesRemoved = 0;
+        for (ObservationTeacherAlias alias :
+                aliasRepository.findByDistrictIdAndAcademicYearId(districtId, academicYearId)) {
+            if (present.contains(normalizeId(alias.getInstructorId()))) continue;
+            String source = alias.getSource() == null ? "" : alias.getSource().toLowerCase(Locale.ROOT);
+            if (!source.contains("growth")) continue; // manual aliases are never pruned
+            if (observationRepository.existsByTeacherIdAndAcademicYearId(alias.getTeacherId(), academicYearId)) {
+                continue;
+            }
+            aliasRepository.delete(alias);
+            aliasesRemoved++;
+        }
+        aliasRepository.flush();
+
+        int profilesRemoved = 0;
+        for (ObservationTeacherProfile profile :
+                profileRepository.findByDistrictIdAndAcademicYearId(districtId, academicYearId)) {
+            if (observationRepository.existsByTeacherIdAndAcademicYearId(profile.getTeacherId(), academicYearId)) {
+                continue;
+            }
+            boolean hasAlias = !aliasRepository
+                    .findByDistrictIdAndAcademicYearIdAndTeacherId(
+                            districtId, academicYearId, profile.getTeacherId())
+                    .isEmpty();
+            if (hasAlias) continue;
+            profileRepository.delete(profile);
+            profilesRemoved++;
+        }
+        profileRepository.flush();
+        log.info("CO roster prune district={} year={} aliasesRemoved={} profilesRemoved={}",
+                districtId, academicYearId, aliasesRemoved, profilesRemoved);
+        return new PruneResult(aliasesRemoved, profilesRemoved);
     }
 
     private static String dominantCampus(Set<String> ids, Map<String, Growth> growth) {
