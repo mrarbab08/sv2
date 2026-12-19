@@ -43,12 +43,12 @@ public class TeacherAssessmentSheetParser {
         mapHeader("appraiserlastname", "appraiser last name");
         mapHeader("appraisertitle", "appraiser title");
         mapHeader("campuscode", "campus code", "campus");
-        mapHeader("walkthrough1score", "walkthrough 1 score");
-        mapHeader("walkthrough2score", "walkthrough 2 score");
-        mapHeader("walkthrough3score", "walkthrough 3 score");
-        mapHeader("observation1score", "observation 1 score");
-        mapHeader("observation2score", "observation 2 score");
-        mapHeader("summativescore", "summative score");
+        mapHeader("walkthrough1score", "walkthrough 1 score", "walkthrough 1", "walkthrough1");
+        mapHeader("walkthrough2score", "walkthrough 2 score", "walkthrough 2", "walkthrough2");
+        mapHeader("walkthrough3score", "walkthrough 3 score", "walkthrough 3", "walkthrough3");
+        mapHeader("observation1score", "observation 1 score", "observation 1", "observation1");
+        mapHeader("observation2score", "observation 2 score", "observation 2", "observation2");
+        mapHeader("summativescore", "summative score", "summative");
     }
 
     private static void mapHeader(String fieldKey, String... headerLabels) {
