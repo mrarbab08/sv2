@@ -1936,7 +1936,9 @@ document.addEventListener('keydown', (e) => {
       templates: data.templates || [], versions: data.versions || [], drafts: data.drafts || {},
       observations: data.observations || [], uploads: data.uploads || [], settings: data.settings,
       viewer: data.viewer.mode, viewerName: data.viewer.name, viewerRole: data.viewer.roleName,
-      viewerCampus: data.viewer.campusId || (data.campuses[0] ? data.campuses[0].code : ''),
+      viewerCampus: data.viewer.mode === 'principal' && data.campuses[0]
+        ? data.campuses[0].code
+        : (data.viewer.campusId || (data.campuses[0] ? data.campuses[0].code : '')),
       viewerTeacher: data.viewer.teacherId || (data.teachers[0] ? data.teachers[0].id : null),
       districtName: data.districtName || 'District',
     });
