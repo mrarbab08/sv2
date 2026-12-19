@@ -57,6 +57,9 @@ public class SecurityConfig {
                                 "/api/auth/reset-password")
                         .permitAll()
                         .requestMatchers("/actuator/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
+                        // User administration is SuperAdmin-only; District Admin, Principal and
+                        // Teacher roles never see or reach it.
+                        .requestMatchers("/api/users", "/api/users/**").hasRole("SuperAdmin")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated()
                 )

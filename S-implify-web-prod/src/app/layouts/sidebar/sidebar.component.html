@@ -201,6 +201,7 @@
                         <span>USER & SETUPS</span>
                     </h2>
 
+                    @if (authService.isSuperAdminRole()) {
                     <li class="nav-item">
                         <a routerLink="/users/list" class="group nav-link" routerLinkActive="active"
                             (click)="toggleMobileMenu()">
@@ -213,6 +214,7 @@
                             </div>
                         </a>
                     </li>
+                    }
 
                     @if (authService.isSuperAdminRole()) {
                     <li class="nav-item">

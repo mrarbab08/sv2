@@ -106,7 +106,7 @@ export class HeaderComponent implements OnInit {
         public router: Router,
         private appSetting: AppInitializerService,
         private sanitizer: DomSanitizer,
-        private authService: AuthService,
+        readonly authService: AuthService,
         readonly districtContext: DistrictContextService,
         private mobilityApi: StudentMobilityService,
         private destroyRef: DestroyRef,

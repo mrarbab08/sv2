@@ -5,6 +5,7 @@ import { AppLayout } from './layouts/app-layout/app-layout.component';
 import { AuthLayout } from './layouts/auth-layout/auth-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleSelectionGuard } from './core/guards/role-selection.guard';
+import { SuperAdminGuard } from './core/guards/super-admin.guard';
 
 const devSandboxChildRoutes: Routes = environment.enableDevSandbox
     ? [
@@ -110,6 +111,7 @@ export const routes: Routes = [
             },
             {
                 path: '',
+                canActivate: [SuperAdminGuard],
                 loadChildren: () => import('./users/user.module').then((m) => m.UsersModule),
             },
             ...devSandboxChildRoutes,

@@ -147,6 +147,7 @@
               </a>
             </li>
             }
+            @if (authService.isSuperAdminRole()) {
             <li>
               <a routerLink="/users/list" *hlMenuItem="let menuItem" class="dark:hover:text-white">
                 <icon-user class="h-4.5 w-4.5 shrink-0 ltr:mr-2 rtl:ml-2" />
@@ -154,6 +155,7 @@
                 Users
               </a>
             </li>
+            }
             <li class="border-t border-white-light dark:border-white-light/10">
               <a routerLink="/auth/login" *hlMenuItem="let menuItem" (click)="signOut()" class="!py-3 text-danger">
                 <icon-logout class="h-4.5 w-4.5 shrink-0 rotate-90 ltr:mr-2 rtl:ml-2" />
@@ -511,9 +513,11 @@
         </div>
       </a>
       <ul class="sub-menu">
+            @if (authService.isSuperAdminRole()) {
             <li>
               <a routerLink="/users/list" routerLinkActive="active">{{ 'users' | translate }}</a>
             </li>
+            }
         <li>
           <a routerLink="/pages/contact-us-boxed" target="_blank" routerLinkActive="active">{{ 'contact_us_boxed' |
             translate }}</a>
