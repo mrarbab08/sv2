@@ -25,11 +25,13 @@ SQL_FILES=(
   classroom_observation_seed
   classroom_observation_year_scope
   classroom_observation_teacher_identity_v2
+  user_role_feature_access
 )
 
 # Additive, idempotent migrations also applied to an already-initialized DB.
 MIGRATIONS=(
   classroom_observation_teacher_identity_v2
+  user_role_feature_access
 )
 
 log() { printf '[db-init] %s\n' "$*"; }

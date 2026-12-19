@@ -476,6 +476,8 @@ public class UserService {
             Integer stateId = resolveStateId(req);
             Boolean isActive = req.getIsActive() != null ? req.getIsActive() : true;
             Boolean ttessAccess = req.getTtessAccess() != null ? req.getTtessAccess() : true;
+            Boolean classroomObservationAccess = req.getClassroomObservationAccess() != null
+                    ? req.getClassroomObservationAccess() : true;
 
             UserRoleAssignment assignment = existingByKey.get(key);
             if (assignment != null) {
@@ -487,6 +489,7 @@ public class UserService {
                 assignment.setTeacherId(req.getTeacherId());
                 assignment.setIsActive(isActive);
                 assignment.setTtessAccess(ttessAccess);
+                assignment.setClassroomObservationAccess(classroomObservationAccess);
                 assignment.setUpdatedBy(updatedBy);
             } else {
                 UserRoleAssignment newAssignment = new UserRoleAssignment();
@@ -499,6 +502,7 @@ public class UserService {
                 newAssignment.setTeacherId(req.getTeacherId());
                 newAssignment.setIsActive(isActive);
                 newAssignment.setTtessAccess(ttessAccess);
+                newAssignment.setClassroomObservationAccess(classroomObservationAccess);
                 newAssignment.setCreatedBy(createdBy);
                 newAssignment.setUpdatedBy(updatedBy);
                 user.getRoleAssignments().add(newAssignment);
@@ -708,6 +712,7 @@ public class UserService {
         dto.setTeacherId(assignment.getTeacherId());
         dto.setIsActive(assignment.getIsActive());
         dto.setTtessAccess(assignment.getTtessAccess());
+        dto.setClassroomObservationAccess(assignment.getClassroomObservationAccess());
         dto.setCreatedAt(assignment.getCreatedAt());
         dto.setUpdatedAt(assignment.getUpdatedAt());
         return dto;

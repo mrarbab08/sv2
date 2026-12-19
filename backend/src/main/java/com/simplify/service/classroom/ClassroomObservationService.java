@@ -166,6 +166,19 @@ public class ClassroomObservationService {
             throw new ClassroomObservationForbiddenException(
                     "Your principal account is not linked to a campus.");
         }
+        // Per-user feature flag (same assignment field the Users form edits). Only the
+        // Principal role is gated; every other role keeps its current access.
+        if ("principal".equals(mode) && jwt != null && jwt.userRoleAssignmentId() != null) {
+            boolean allowed = assignments.stream()
+                    .filter(a -> Objects.equals(a.getUserRoleAssignmentId(), jwt.userRoleAssignmentId()))
+                    .findFirst()
+                    .map(a -> !Boolean.FALSE.equals(a.getClassroomObservationAccess()))
+                    .orElse(true);
+            if (!allowed) {
+                throw new ClassroomObservationForbiddenException(
+                        "Classroom Observation is not enabled for your account.");
+            }
+        }
         if ("teacher".equals(mode) && teacherId == null) {
             throw new ClassroomObservationForbiddenException(
                     "Your teacher account is not linked to a teacher record.");

@@ -188,6 +188,7 @@ public class AuthService {
         dto.setCampusId(assignment.getCampusId());
         dto.setTeacherId(assignment.getTeacherId());
         dto.setTtessAccess(Boolean.TRUE.equals(assignment.getTtessAccess()));
+        dto.setClassroomObservationAccess(Boolean.TRUE.equals(assignment.getClassroomObservationAccess()));
         return dto;
     }
 

@@ -14,6 +14,7 @@ public class UserRoleAssignmentItemDto {
     private Integer teacherId;
     private Boolean isActive;
     private Boolean ttessAccess;
+    private Boolean classroomObservationAccess;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -95,6 +96,14 @@ public class UserRoleAssignmentItemDto {
 
     public void setTtessAccess(Boolean ttessAccess) {
         this.ttessAccess = ttessAccess;
+    }
+
+    public Boolean getClassroomObservationAccess() {
+        return classroomObservationAccess;
+    }
+
+    public void setClassroomObservationAccess(Boolean classroomObservationAccess) {
+        this.classroomObservationAccess = classroomObservationAccess;
     }
 
     public Instant getCreatedAt() {

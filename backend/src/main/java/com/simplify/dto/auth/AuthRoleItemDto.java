@@ -17,6 +17,7 @@ public class AuthRoleItemDto {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     private Integer teacherId;
     private Boolean ttessAccess;
+    private Boolean classroomObservationAccess;
 
     public Integer getUserRoleAssignmentId() {
         return userRoleAssignmentId;
@@ -88,5 +89,13 @@ public class AuthRoleItemDto {
 
     public void setTtessAccess(Boolean ttessAccess) {
         this.ttessAccess = ttessAccess;
+    }
+
+    public Boolean getClassroomObservationAccess() {
+        return classroomObservationAccess;
+    }
+
+    public void setClassroomObservationAccess(Boolean classroomObservationAccess) {
+        this.classroomObservationAccess = classroomObservationAccess;
     }
 }

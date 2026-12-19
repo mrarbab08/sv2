@@ -147,6 +147,7 @@
                         </a>
                     </li>
 
+                    @if (authService.canAccessClassroomObservation()) {
                     <li class="nav-item">
                         <a routerLink="/classroom-observation" class="group nav-link" routerLinkActive="active"
                             (click)="toggleMobileMenu()">
@@ -159,6 +160,7 @@
                             </div>
                         </a>
                     </li>
+                    }
 
                     @if (!authService.isTeacherRole()) {
                     <h2

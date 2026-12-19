@@ -140,6 +140,14 @@ export class AuthService {
         return this.sessionSignal()?.activeRole?.ttessAccess !== false;
     });
 
+    /** Only a Principal assignment can be denied Classroom Observation; other roles keep access. */
+    readonly canAccessClassroomObservation = computed(() => {
+        if (!this.isPrincipalRole()) {
+            return true;
+        }
+        return this.sessionSignal()?.activeRole?.classroomObservationAccess !== false;
+    });
+
     /** Assigned campus from activeRole for Principal / Teacher (null for other roles). */
     readonly scopedCampusId = computed((): number | null => {
         if (!this.isCampusScopedRole()) {
@@ -339,6 +347,11 @@ export class AuthService {
             ttessAccessRaw == null || ttessAccessRaw === ''
                 ? null
                 : ttessAccessRaw === true || ttessAccessRaw === 'true' || ttessAccessRaw === 1;
+        const coAccessRaw = row['classroomObservationAccess'] ?? row['ClassroomObservationAccess'];
+        const classroomObservationAccess =
+            coAccessRaw == null || coAccessRaw === ''
+                ? null
+                : coAccessRaw === true || coAccessRaw === 'true' || coAccessRaw === 1;
 
         return {
             userRoleAssignmentId,
@@ -350,6 +363,7 @@ export class AuthService {
             teacherId: pickNullableId('teacherId', 'TeacherId'),
             roleDescription: roleDescription || null,
             ttessAccess,
+            classroomObservationAccess,
         };
     }
 

@@ -306,6 +306,27 @@
                                                     class="absolute bottom-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform peer-checked:translate-x-5 dark:bg-white-dark"
                                                 ></span>
                                             </label>
+                                            @if (isClassroomObservationAccessRoleId(role.roleId)) {
+                                            <span class="add-user-field-label !mb-0">Classroom Observation</span>
+                                            <label
+                                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center"
+                                                [class.pointer-events-none]="isFormReadonly"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    class="peer sr-only"
+                                                    [ngModel]="roleClassroomObservationAccessFor(role.roleId)"
+                                                    (ngModelChange)="setRoleClassroomObservationAccess(role.roleId, $event)"
+                                                    [disabled]="isFormReadonly"
+                                                />
+                                                <span
+                                                    class="block h-full w-full rounded-full bg-[#ebedf2] transition-colors peer-checked:bg-primary peer-disabled:opacity-60 dark:bg-[#1b2e4b]"
+                                                ></span>
+                                                <span
+                                                    class="absolute bottom-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform peer-checked:translate-x-5 dark:bg-white-dark"
+                                                ></span>
+                                            </label>
+                                            }
                                         </div>
                                     </div>
                                     } @else {
