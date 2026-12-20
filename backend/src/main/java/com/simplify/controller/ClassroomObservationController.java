@@ -21,9 +21,12 @@ import java.util.Map;
 public class ClassroomObservationController {
 
     private final ClassroomObservationService service;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public ClassroomObservationController(ClassroomObservationService service) {
+    public ClassroomObservationController(ClassroomObservationService service,
+                                          com.simplify.service.security.AccessScopeService accessScope) {
         this.service = service;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "Everything the Classroom Observation page needs for this viewer and year")
@@ -47,6 +50,7 @@ public class ClassroomObservationController {
             @PathVariable String templateId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestBody Map<String, Object> body) {
+        accessScope.requireSuperAdmin();
         return ResponseEntity.ok(ApiResponse.success(
                 service.saveTemplateDraft(academicYearId, templateId, body)));
     }
@@ -57,6 +61,7 @@ public class ClassroomObservationController {
             @PathVariable String templateId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestBody Map<String, Object> body) {
+        accessScope.requireSuperAdmin();
         return ResponseEntity.ok(ApiResponse.success(
                 service.publishTemplate(academicYearId, templateId, body)));
     }
@@ -66,6 +71,7 @@ public class ClassroomObservationController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> createTemplate(
             @RequestParam(required = false) Integer academicYearId,
             @RequestBody Map<String, Object> body) {
+        accessScope.requireSuperAdmin();
         return ResponseEntity.ok(ApiResponse.success(service.createTemplate(academicYearId, body)));
     }
 
@@ -75,6 +81,7 @@ public class ClassroomObservationController {
             @PathVariable String templateId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestBody Map<String, Object> body) {
+        accessScope.requireSuperAdmin();
         return ResponseEntity.ok(ApiResponse.success(
                 service.updateTemplateStatus(academicYearId, templateId, body)));
     }
@@ -84,6 +91,7 @@ public class ClassroomObservationController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> discardDraft(
             @PathVariable String templateId,
             @RequestParam(required = false) Integer academicYearId) {
+        accessScope.requireSuperAdmin();
         return ResponseEntity.ok(ApiResponse.success(
                 service.discardTemplateDraft(academicYearId, templateId)));
     }

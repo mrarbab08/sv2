@@ -1,4 +1,6 @@
 # Dev: SQL Server + app (live code via volume). Run: docker compose -f docker-compose.dev.yml up --build
+# WARNING: development only. The SQL Server port is published on 127.0.0.1 so the
+# database is never reachable from other hosts. Not used by Coolify.
 
 services:
   db:
@@ -9,7 +11,7 @@ services:
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-change-me}"
       MSSQL_PID: "Developer"
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
     networks:

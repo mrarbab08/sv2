@@ -482,13 +482,25 @@ const lessonTypes = (sub, g) => (sub === 'Math' ? ['Math'] : sub !== 'RLA' ? [] 
 let TEACHERS = [];
 
 /* ---- real S-implify data (Classroom Observation API) ---- */
-/* The host Angular shell appends ?api=<environment.apiUrl> so this page uses the
-   same API as the rest of the app (localhost in dev, https://api.s-implify.tech in prod).
-   Without that parameter it calls the API on this origin, or localhost:8080 in Angular dev. */
+/* The host Angular shell may append ?api=<environment.apiUrl>, but that value is
+   never trusted: only these exact origins are accepted, otherwise the page uses
+   its own origin (or localhost:8080 in Angular dev). The bearer token is only ever
+   sent to the resulting API base. */
+const CO_ALLOWED_API_ORIGINS = ['https://api.s-implify.tech'];
 const coApiBase = (() => {
+  const fallback = location.port === '4200' ? 'http://localhost:8080/api' : location.origin + '/api';
   const fromHost = new URLSearchParams(location.search).get('api');
-  if (fromHost) return fromHost.replace(/\/+$/, '');
-  return location.port === '4200' ? 'http://localhost:8080/api' : location.origin + '/api';
+  if (!fromHost) return fallback;
+  try {
+    const requested = new URL(fromHost);
+    const isDevLocal = requested.hostname === 'localhost' && requested.port === '8080';
+    const allowed = CO_ALLOWED_API_ORIGINS.includes(requested.origin)
+      || requested.origin === location.origin
+      || isDevLocal;
+    return allowed ? requested.origin + '/api' : fallback;
+  } catch {
+    return fallback;
+  }
 })();
 const CO_API = coApiBase + '/classroom-observation';
 const coYear = (() => {

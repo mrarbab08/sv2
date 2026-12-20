@@ -146,12 +146,6 @@ public class ClassroomObservationService {
             districtId = campus.getDistrictId();
         }
         if (districtId == null) {
-            List<District> activeDistricts = districtRepository.findByIsActiveTrueOrderByDistrictNameAsc();
-            if (activeDistricts.size() == 1) {
-                districtId = activeDistricts.get(0).getDistrictId();
-            }
-        }
-        if (districtId == null) {
             throw new ClassroomObservationForbiddenException(
                     "Your account is not linked to a district. Ask an administrator to assign one.");
         }
@@ -187,10 +181,14 @@ public class ClassroomObservationService {
     }
 
     private static String modeFor(String roleName) {
-        String r = roleName == null ? "" : roleName.toLowerCase(Locale.ROOT);
-        if (r.contains("teacher")) return "teacher";
-        if (r.contains("principal")) return "principal";
-        return "district";
+        String r = roleName == null ? "" : roleName.trim().toLowerCase(Locale.ROOT);
+        return switch (r) {
+            case "teacher" -> "teacher";
+            case "principal" -> "principal";
+            case "districtadmin", "superadmin" -> "district";
+            default -> throw new ClassroomObservationForbiddenException(
+                    "Your account role is not recognised.");
+        };
     }
 
     private static String roleName(UserRoleAssignment assignment) {

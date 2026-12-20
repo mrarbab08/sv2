@@ -1,5 +1,8 @@
 # Production: SQL Server + fat JAR app (Dockerfile multi-stage build).
 # Run: cp .env.example .env  →  edit secrets  →  docker compose up --build -d
+# WARNING: this file is for local/non-Coolify use only. The SQL Server port is
+# published on 127.0.0.1 so the database is never reachable from other hosts.
+# Coolify deployments use docker-compose.coolify.yml and are unaffected.
 
 services:
   db:
@@ -11,7 +14,7 @@ services:
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
       MSSQL_PID: "Developer"
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
     networks:

@@ -27,9 +27,13 @@ public class AccessScopeService {
         }
 
         public boolean isTeacher() {
-            return roleName != null && roleName.toLowerCase(Locale.ROOT).contains("teacher");
+            return roleName != null && roleName.trim().equalsIgnoreCase("teacher");
         }
     }
+
+    /** Exact role names understood by the backend. Anything else is denied, never defaulted. */
+    private static final java.util.Set<String> KNOWN_ROLES =
+            java.util.Set.of("superadmin", "districtadmin", "principal", "teacher");
 
     private final CurrentUserService currentUserService;
     private final TeacherRepository teacherRepository;
@@ -49,6 +53,9 @@ public class AccessScopeService {
         String roleName = jwt != null && jwt.roleName() != null ? jwt.roleName()
                 : assignments.stream().map(a -> a.getRole() == null ? "" : a.getRole().getRoleName())
                         .filter(r -> !r.isBlank()).findFirst().orElse("");
+        if (roleName == null || !KNOWN_ROLES.contains(roleName.trim().toLowerCase(Locale.ROOT))) {
+            throw new AccessDeniedException("Your account role is not recognised.");
+        }
         Integer districtId = jwt == null ? null : jwt.districtId();
         if (districtId == null) {
             districtId = assignments.stream().map(UserRoleAssignment::getDistrictId)
