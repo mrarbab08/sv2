@@ -19,6 +19,7 @@ import com.simplify.repository.StateRepository;
 import com.simplify.repository.TeacherRepository;
 import com.simplify.repository.UserRepository;
 import com.simplify.repository.UserRoleAssignmentRepository;
+import com.simplify.service.security.PasswordPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -244,8 +245,9 @@ public class UserService {
     }
 
     public Optional<String> validateCreateRequest(UserRequest request) {
-        if (request.getPassword() == null || request.getPassword().isBlank()) {
-            return Optional.of("password is required");
+        Optional<String> passwordError = PasswordPolicy.validate(request.getPassword());
+        if (passwordError.isPresent()) {
+            return passwordError;
         }
         return validateRequest(request, null);
     }
@@ -253,6 +255,12 @@ public class UserService {
     public Optional<String> validateUpdateRequest(Integer userId, UserRequest request) {
         if (userRepository.findById(userId).isEmpty()) {
             return Optional.of("User not found: " + userId);
+        }
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            Optional<String> passwordError = PasswordPolicy.validate(request.getPassword());
+            if (passwordError.isPresent()) {
+                return passwordError;
+            }
         }
         return validateRequest(request, userId);
     }

@@ -3,6 +3,7 @@ package com.simplify.controller;
 import com.simplify.dto.ApiResponse;
 import com.simplify.service.classroom.ClassroomObservationConflictException;
 import com.simplify.service.classroom.ClassroomObservationForbiddenException;
+import com.simplify.service.security.RateLimitExceededException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -50,6 +51,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleObservationConflict(ClassroomObservationConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(409, ex.getMessage(), ex.getDetails()));
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRateLimit(RateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+                .body(ApiResponse.error(429, ex.getMessage()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

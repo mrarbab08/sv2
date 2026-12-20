@@ -8,6 +8,7 @@ import com.simplify.entity.PasswordResetToken;
 import com.simplify.entity.User;
 import com.simplify.repository.PasswordResetTokenRepository;
 import com.simplify.repository.UserRepository;
+import com.simplify.service.security.PasswordPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -81,6 +82,9 @@ public class PasswordResetService {
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
+        PasswordPolicy.validate(request.getNewPassword()).ifPresent(message -> {
+            throw new IllegalArgumentException(message);
+        });
         String tokenHash = hashToken(request.getToken().trim());
         PasswordResetToken resetToken = passwordResetTokenRepository
                 .findValidByTokenHash(tokenHash, Instant.now())

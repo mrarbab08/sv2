@@ -11,8 +11,10 @@ import com.simplify.dto.auth.SwitchRoleRequest;
 import com.simplify.service.AuthService;
 import com.simplify.service.PasswordResetService;
 import com.simplify.service.security.AccessScopeService;
+import com.simplify.service.security.AuthRateLimiter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,12 +30,14 @@ public class AuthController {
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
     private final AccessScopeService accessScope;
+    private final AuthRateLimiter rateLimiter;
 
     public AuthController(AuthService authService, PasswordResetService passwordResetService,
-                          AccessScopeService accessScope) {
+                          AccessScopeService accessScope, AuthRateLimiter rateLimiter) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
         this.accessScope = accessScope;
+        this.rateLimiter = rateLimiter;
     }
 
     @Operation(
@@ -44,8 +48,19 @@ public class AuthController {
                     activeRole (lowest UserRoleAssignmentId, used for the JWT), and token.
                     """)
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.login(request);
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request,
+                                                           HttpServletRequest httpRequest) {
+        String clientIp = clientIp(httpRequest);
+        String account = request.getEmail();
+        rateLimiter.checkAllowed("login", clientIp, account);
+        AuthResponse response;
+        try {
+            response = authService.login(request);
+        } catch (IllegalArgumentException ex) {
+            rateLimiter.recordFailure("login", clientIp, account);
+            throw ex;
+        }
+        rateLimiter.recordSuccess("login", account);
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
     }
 
@@ -81,11 +96,24 @@ public class AuthController {
                     """)
     @PostMapping("/forgot-password")
     public ResponseEntity<ApiResponse<ForgotPasswordResponse>> forgotPassword(
-            @Valid @RequestBody ForgotPasswordRequest request) {
+            @Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest httpRequest) {
+        String clientIp = clientIp(httpRequest);
+        String account = request.getEmail();
+        rateLimiter.checkAllowed("forgot", clientIp, account);
+        // Count every request (sent or not) so the endpoint cannot be used to spray emails
+        // or probe accounts. The response stays generic either way.
+        rateLimiter.recordFailure("forgot", clientIp, account);
         ForgotPasswordResponse response = passwordResetService.forgotPassword(request);
         return ResponseEntity.ok(ApiResponse.success(
                 "If an account exists for that email, a password reset link has been sent.",
                 response));
+    }
+
+    /** Client address as seen by the server. Forwarded headers are not trusted by default. */
+    private static String clientIp(HttpServletRequest request) {
+        String remote = request.getRemoteAddr();
+        return remote == null || remote.isBlank() ? "unknown" : remote;
     }
 
     @Operation(
