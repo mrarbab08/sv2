@@ -19,9 +19,12 @@ import java.util.List;
 public class CampusCategoryController {
 
     private final CampusCategoryRepository campusCategoryRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public CampusCategoryController(CampusCategoryRepository campusCategoryRepository) {
+    public CampusCategoryController(CampusCategoryRepository campusCategoryRepository,
+                                    com.simplify.service.security.AccessScopeService accessScope) {
         this.campusCategoryRepository = campusCategoryRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List campus categories", description = "Get all campus categories, optionally active only.")
@@ -45,6 +48,7 @@ public class CampusCategoryController {
     @Operation(summary = "Create campus category")
     @PostMapping
     public ResponseEntity<ApiResponse<CampusCategory>> create(@Valid @RequestBody CampusCategoryRequest request) {
+        accessScope.requireSuperAdmin();
         if (request.getCategoryCode() != null && !request.getCategoryCode().isBlank()
                 && campusCategoryRepository.existsByCategoryCode(request.getCategoryCode().trim())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -58,6 +62,7 @@ public class CampusCategoryController {
     @Operation(summary = "Update campus category")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<CampusCategory>> update(@PathVariable Integer id, @Valid @RequestBody CampusCategoryRequest request) {
+        accessScope.requireSuperAdmin();
         if (request.getCategoryCode() != null && !request.getCategoryCode().isBlank()) {
             boolean codeUsedByOther = campusCategoryRepository.findByCategoryCode(request.getCategoryCode().trim())
                     .filter(c -> !c.getCampusCategoryId().equals(id))

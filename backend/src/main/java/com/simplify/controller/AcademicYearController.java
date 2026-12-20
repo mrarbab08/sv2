@@ -22,9 +22,12 @@ import java.util.List;
 public class AcademicYearController {
 
     private final AcademicYearRepository academicYearRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public AcademicYearController(AcademicYearRepository academicYearRepository) {
+    public AcademicYearController(AcademicYearRepository academicYearRepository,
+                                  com.simplify.service.security.AccessScopeService accessScope) {
         this.academicYearRepository = academicYearRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List academic years", description = "Get all academic years, optionally active only, ordered by start date descending.")
@@ -48,6 +51,7 @@ public class AcademicYearController {
     @Operation(summary = "Create academic year")
     @PostMapping
     public ResponseEntity<ApiResponse<AcademicYear>> create(@Valid @RequestBody AcademicYearRequest request) {
+        accessScope.requireSuperAdmin();
         if (academicYearRepository.existsByYearLabel(request.getYearLabel())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error(409, "Year label already exists: " + request.getYearLabel()));
@@ -64,6 +68,7 @@ public class AcademicYearController {
     @Operation(summary = "Update academic year")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<AcademicYear>> update(@PathVariable Integer id, @Valid @RequestBody AcademicYearRequest request) {
+        accessScope.requireSuperAdmin();
         return academicYearRepository.findById(id)
                 .map(existing -> {
                     AcademicYear updated = mapToEntity(existing, request);

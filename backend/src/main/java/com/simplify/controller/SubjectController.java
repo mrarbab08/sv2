@@ -29,12 +29,15 @@ public class SubjectController {
 
     private final SubjectRepository subjectRepository;
     private final DistrictSubjectRepository districtSubjectRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public SubjectController(
             SubjectRepository subjectRepository,
-            DistrictSubjectRepository districtSubjectRepository) {
+            DistrictSubjectRepository districtSubjectRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.subjectRepository = subjectRepository;
         this.districtSubjectRepository = districtSubjectRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -66,6 +69,7 @@ public class SubjectController {
             description = "Inserts a row in dbo.Subjects. SubjectCode must be globally unique.")
     @PostMapping
     public ResponseEntity<ApiResponse<Subject>> create(@Valid @RequestBody SubjectRequest request) {
+        accessScope.requireSuperAdmin();
         String code = request.getSubjectCode().trim();
         if (subjectRepository.existsBySubjectCodeIgnoreCase(code)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -81,6 +85,7 @@ public class SubjectController {
     public ResponseEntity<ApiResponse<Subject>> update(
             @PathVariable Integer id,
             @Valid @RequestBody SubjectRequest request) {
+        accessScope.requireSuperAdmin();
         return subjectRepository.findById(id)
                 .map(existing -> {
                     String code = request.getSubjectCode().trim();
@@ -103,6 +108,7 @@ public class SubjectController {
                     """)
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
+        accessScope.requireSuperAdmin();
         if (subjectRepository.findById(id).isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "Subject not found"));

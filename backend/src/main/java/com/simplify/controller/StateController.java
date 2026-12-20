@@ -20,9 +20,12 @@ import java.util.List;
 public class StateController {
 
     private final StateRepository stateRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public StateController(StateRepository stateRepository) {
+    public StateController(StateRepository stateRepository,
+                           com.simplify.service.security.AccessScopeService accessScope) {
         this.stateRepository = stateRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List states", description = "Get all states, optionally active only, ordered by state code.")
@@ -46,6 +49,7 @@ public class StateController {
     @Operation(summary = "Create state")
     @PostMapping
     public ResponseEntity<ApiResponse<State>> create(@Valid @RequestBody StateRequest request) {
+        accessScope.requireSuperAdmin();
         if (stateRepository.existsByStateCode(request.getStateCode())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ApiResponse.error(409, "State code already exists: " + request.getStateCode()));
@@ -65,6 +69,7 @@ public class StateController {
     @Operation(summary = "Update state")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<State>> update(@PathVariable Integer id, @Valid @RequestBody StateRequest request) {
+        accessScope.requireSuperAdmin();
         return stateRepository.findById(id)
                 .map(state -> {
                     state.setStateCode(request.getStateCode());

@@ -19,9 +19,12 @@ import java.util.List;
 public class GradeController {
 
     private final GradeRepository gradeRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public GradeController(GradeRepository gradeRepository) {
+    public GradeController(GradeRepository gradeRepository,
+                           com.simplify.service.security.AccessScopeService accessScope) {
         this.gradeRepository = gradeRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List grades", description = "Get all grades ordered by sort order, optionally active only.")
@@ -45,6 +48,7 @@ public class GradeController {
     @Operation(summary = "Create grade")
     @PostMapping
     public ResponseEntity<ApiResponse<Grade>> create(@Valid @RequestBody GradeRequest request) {
+        accessScope.requireSuperAdmin();
         String code = request.getGradeCode().trim();
         if (gradeRepository.existsByGradeCode(code)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -58,6 +62,7 @@ public class GradeController {
     @Operation(summary = "Update grade")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<Grade>> update(@PathVariable Integer id, @Valid @RequestBody GradeRequest request) {
+        accessScope.requireSuperAdmin();
         String code = request.getGradeCode().trim();
         boolean codeUsedByOther = gradeRepository.findByGradeCode(code)
                 .filter(g -> !g.getGradeId().equals(id))

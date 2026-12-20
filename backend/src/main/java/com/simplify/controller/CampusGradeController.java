@@ -142,6 +142,7 @@ public class CampusGradeController {
     @Operation(summary = "Delete campus grade")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         var campusGrade = campusGradeRepository.findById(id).orElse(null);
         if (campusGrade == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
