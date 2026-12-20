@@ -24,6 +24,9 @@ public interface TeacherAssessmentRecordRepository
                            OR (tar.Subjects IS NOT NULL
                                AND LTRIM(RTRIM(tar.Subjects)) COLLATE Latin1_General_CI_AI
                                    = LTRIM(RTRIM(:subjectCode)) COLLATE Latin1_General_CI_AI))
+                      AND (:teacherIdExternal IS NULL OR :teacherIdExternal = ''
+                           OR LOWER(LTRIM(RTRIM(tar.TeacherIdExternal)))
+                               = LOWER(LTRIM(RTRIM(:teacherIdExternal))))
                       AND ((:averageScoreMin IS NULL AND :averageScoreMax IS NULL)
                            OR (tar.AverageScore IS NOT NULL
                                AND (:averageScoreMin IS NULL OR tar.AverageScore >= :averageScoreMin)
@@ -61,6 +64,7 @@ public interface TeacherAssessmentRecordRepository
     List<TeacherAssessmentRecord> findRecordsByDistrictIdAndAcademicYearId(
             @Param("districtId") Integer districtId,
             @Param("academicYearId") Integer academicYearId,
+            @Param("teacherIdExternal") String teacherIdExternal,
             @Param("gradeCode") String gradeCode,
             @Param("subjectCode") String subjectCode,
             @Param("averageScoreMin") BigDecimal averageScoreMin,
@@ -78,6 +82,7 @@ public interface TeacherAssessmentRecordRepository
     long countByDistrictIdAndAcademicYearId(
             @Param("districtId") Integer districtId,
             @Param("academicYearId") Integer academicYearId,
+            @Param("teacherIdExternal") String teacherIdExternal,
             @Param("gradeCode") String gradeCode,
             @Param("subjectCode") String subjectCode,
             @Param("averageScoreMin") BigDecimal averageScoreMin,

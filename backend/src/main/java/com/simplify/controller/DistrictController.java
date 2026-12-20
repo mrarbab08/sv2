@@ -22,10 +22,13 @@ public class DistrictController {
 
     private final DistrictRepository districtRepository;
     private final StateRepository stateRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public DistrictController(DistrictRepository districtRepository, StateRepository stateRepository) {
+    public DistrictController(DistrictRepository districtRepository, StateRepository stateRepository,
+                              com.simplify.service.security.AccessScopeService accessScope) {
         this.districtRepository = districtRepository;
         this.stateRepository = stateRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List districts", description = "Get all districts or filter by stateId, optionally active only.")
@@ -57,6 +60,7 @@ public class DistrictController {
     @Operation(summary = "Create district")
     @PostMapping
     public ResponseEntity<ApiResponse<District>> create(@Valid @RequestBody DistrictRequest request) {
+        accessScope.requireSuperAdmin();
         if (stateRepository.findById(request.getStateId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "State not found: " + request.getStateId()));
@@ -74,6 +78,7 @@ public class DistrictController {
     @Operation(summary = "Update district")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<District>> update(@PathVariable Integer id, @Valid @RequestBody DistrictRequest request) {
+        accessScope.requireSuperAdmin();
         if (stateRepository.findById(request.getStateId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "State not found: " + request.getStateId()));

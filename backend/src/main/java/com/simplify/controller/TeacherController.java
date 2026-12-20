@@ -26,6 +26,9 @@ import java.util.List;
 @Tag(name = "Teachers", description = "Teacher lookup, rankings, and scope queries")
 public class TeacherController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.simplify.service.security.AccessScopeService accessScope;
+
     private final TeacherScopeService teacherScopeService;
     private final TopTeachersService topTeachersService;
 
@@ -47,6 +50,8 @@ public class TeacherController {
     public ResponseEntity<ApiResponse<List<TeacherSummaryDto>>> findByCampus(
             @RequestParam Integer districtId,
             @RequestParam String campusCode) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         var validationError = teacherScopeService.validateCampusRequest(districtId, campusCode);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -68,6 +73,8 @@ public class TeacherController {
     @PostMapping(value = "/by-scope", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<TeacherSummaryDto>>> findByScope(
             @Valid @RequestBody TeacherScopeRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = teacherScopeService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -92,6 +99,8 @@ public class TeacherController {
     @PostMapping(value = "/top", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<TopTeacherItemDto>>> findTopTeachers(
             @Valid @RequestBody TopTeachersRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = topTeachersService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));

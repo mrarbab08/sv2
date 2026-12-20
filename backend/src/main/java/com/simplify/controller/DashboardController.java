@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Dashboard", description = "District-wide headline KPI percentages")
 public class DashboardController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.simplify.service.security.AccessScopeService accessScope;
+
     private final DistrictOverallPercentagesService overallPercentagesService;
 
     public DashboardController(DistrictOverallPercentagesService overallPercentagesService) {
@@ -39,6 +42,8 @@ public class DashboardController {
     @PostMapping(value = "/overall-percentages", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<DistrictOverallPercentagesResponse>> getOverallPercentages(
             @Valid @RequestBody DistrictOverallPercentagesRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = overallPercentagesService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));

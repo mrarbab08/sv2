@@ -10,6 +10,7 @@ import com.simplify.dto.auth.ResetPasswordRequest;
 import com.simplify.dto.auth.SwitchRoleRequest;
 import com.simplify.service.AuthService;
 import com.simplify.service.PasswordResetService;
+import com.simplify.service.security.AccessScopeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,10 +27,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final AccessScopeService accessScope;
 
-    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService,
+                          AccessScopeService accessScope) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -61,6 +65,7 @@ public class AuthController {
     @Operation(summary = "Register SuperAdmin", description = "Create a new user with SuperAdmin role. Returns user info and JWT token.")
     @PostMapping("/register/super-admin")
     public ResponseEntity<ApiResponse<AuthResponse>> registerSuperAdmin(@Valid @RequestBody RegisterRequest request) {
+        accessScope.requireSuperAdmin();
         AuthResponse response = authService.registerSuperAdmin(request);
         return ResponseEntity.status(201).body(ApiResponse.success(201, "SuperAdmin registered successfully", response));
     }

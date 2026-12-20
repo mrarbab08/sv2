@@ -40,14 +40,17 @@ public class TeacherAssessmentUploadController {
     private final TeacherAssessmentUploadService uploadService;
     private final UploadListingService uploadListingService;
     private final TeacherAssessmentUploadRepository teacherAssessmentUploadRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public TeacherAssessmentUploadController(
             TeacherAssessmentUploadService uploadService,
             UploadListingService uploadListingService,
-            TeacherAssessmentUploadRepository teacherAssessmentUploadRepository) {
+            TeacherAssessmentUploadRepository teacherAssessmentUploadRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.uploadService = uploadService;
         this.uploadListingService = uploadListingService;
         this.teacherAssessmentUploadRepository = teacherAssessmentUploadRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -58,6 +61,7 @@ public class TeacherAssessmentUploadController {
     public ResponseEntity<ApiResponse<List<TeacherAssessmentUpload>>> listUploads(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
+        districtId = accessScope.scopeDistrict(districtId);
         List<TeacherAssessmentUpload> list =
                 uploadListingService.listTeacherAssessmentUploads(districtId, academicYearId);
         return ResponseEntity.ok(ApiResponse.success(list));
@@ -96,6 +100,17 @@ public class TeacherAssessmentUploadController {
             @RequestParam(required = false) BigDecimal averageScoreMin,
             @RequestParam(required = false) BigDecimal averageScoreMax) {
 
+        districtId = accessScope.scopeDistrict(districtId);
+        var accessViewer = accessScope.current();
+        String teacherFilter = null;
+        if (accessViewer.isTeacher()) {
+            teacherFilter = accessViewer.teacherExternalId();
+            if (teacherFilter == null || teacherFilter.isBlank()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403,
+                        "Your teacher account is not linked to a teacher record."));
+            }
+        }
+
         var districtYearError = uploadService.validateListRecordsByDistrictAndAcademicYear(districtId, academicYearId);
         if (districtYearError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, districtYearError.get()));
@@ -110,7 +125,7 @@ public class TeacherAssessmentUploadController {
         }
         TeacherAssessmentRecordPageResponse page = uploadService.listRecordsByDistrictAndAcademicYear(
                 districtId, academicYearId, offset, limit,
-                gradeCode, subjectCode, averageScoreMin, averageScoreMax);
+                gradeCode, subjectCode, averageScoreMin, averageScoreMax, teacherFilter);
         return ResponseEntity.ok(ApiResponse.success(page));
     }
 
@@ -143,6 +158,8 @@ public class TeacherAssessmentUploadController {
             @RequestParam(value = "scoreMultiplier", required = false) BigDecimal scoreMultiplier,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));

@@ -156,13 +156,15 @@ public class TeacherAssessmentUploadService {
     public TeacherAssessmentRecordPageResponse listRecordsByDistrictAndAcademicYear(
             Integer districtId, Integer academicYearId, int offset, int limit,
             String gradeCode, String subjectCode,
-            BigDecimal averageScoreMin, BigDecimal averageScoreMax) {
+            BigDecimal averageScoreMin, BigDecimal averageScoreMax,
+            String teacherIdExternal) {
         String gradeFilter = normalizeOptionalFilter(gradeCode);
         String subjectFilter = normalizeOptionalFilter(subjectCode);
+        String teacherFilter = normalizeOptionalFilter(teacherIdExternal);
         long totalCount = recordRepository.countByDistrictIdAndAcademicYearId(
-                districtId, academicYearId, gradeFilter, subjectFilter, averageScoreMin, averageScoreMax);
+                districtId, academicYearId, teacherFilter, gradeFilter, subjectFilter, averageScoreMin, averageScoreMax);
         List<TeacherAssessmentRecord> rows = recordRepository.findRecordsByDistrictIdAndAcademicYearId(
-                districtId, academicYearId, gradeFilter, subjectFilter,
+                districtId, academicYearId, teacherFilter, gradeFilter, subjectFilter,
                 averageScoreMin, averageScoreMax, offset, limit);
         List<TeacherAssessmentRecordResponse> mapped =
                 rows.stream().map(row -> toRecordResponse(row)).toList();

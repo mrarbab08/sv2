@@ -22,9 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class StudentGrowthRecordController {
 
     private final StudentGrowthRecordQueryService queryService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public StudentGrowthRecordController(StudentGrowthRecordQueryService queryService) {
+    public StudentGrowthRecordController(StudentGrowthRecordQueryService queryService,
+                                         com.simplify.service.security.AccessScopeService accessScope) {
         this.queryService = queryService;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -58,6 +61,16 @@ public class StudentGrowthRecordController {
             @RequestParam(required = false) String emergentBilingual,
             @RequestParam(required = false) String ethnicity,
             @RequestParam(required = false) String testLanguage) {
+        districtId = accessScope.scopeDistrict(districtId);
+        var scope = accessScope.current();
+        if (scope.isTeacher()) {
+            // A teacher only ever reads their own students, whatever filter was sent.
+            teacherId = scope.teacherExternalId();
+            if (teacherId == null || teacherId.isBlank()) {
+                return ResponseEntity.status(403).body(ApiResponse.error(403,
+                        "Your teacher account is not linked to a teacher record."));
+            }
+        }
         var requestError = queryService.validateListRequest(districtId, academicYearId, quarterCode);
         if (requestError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, requestError.get()));
@@ -92,6 +105,8 @@ public class StudentGrowthRecordController {
     @PostMapping("/by-teacher")
     public ResponseEntity<ApiResponse<StudentGrowthRecordListResponse>> listByTeacher(
             @Valid @RequestBody StudentGrowthRecordByTeacherRequest request) {
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        accessScope.requireTeacherSelf(request.getTeacherId());
         var requestError = queryService.validateListRequest(
                 request.getDistrictId(), request.getAcademicYearId(), request.getQuarterCode());
         if (requestError.isPresent()) {

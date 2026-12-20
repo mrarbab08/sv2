@@ -41,6 +41,9 @@ import java.util.Optional;
 @Tag(name = "Growth Metrics", description = "Growth-specific campus metrics APIs")
 public class GrowthMetricsController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.simplify.service.security.AccessScopeService accessScope;
+
     private final GrowthMetricsRepository growthMetricsRepository;
     private final DistrictRepository districtRepository;
     private final AcademicYearRepository academicYearRepository;
@@ -89,7 +92,8 @@ public class GrowthMetricsController {
             return validationError;
         }
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         String quarterCode = quarterHolder[0];
         Integer campusCategoryId = request.getCampusCategoryId();
@@ -146,7 +150,8 @@ public class GrowthMetricsController {
             return validationError;
         }
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         String quarterCode = quarterHolder[0];
 
@@ -199,7 +204,8 @@ public class GrowthMetricsController {
             return validationError;
         }
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         String quarterCode = quarterHolder[0];
         String campusCodeFilter = normalize(request.getCampusCode());
@@ -315,7 +321,8 @@ public class GrowthMetricsController {
         if (ctxError != null) {
             return ctxError;
         }
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         String quarterCode = quarterHolder[0];
         String campusCode = normalize(request.getCampusCode());
         if (campusRepository.findByDistrictIdAndCampusCode(districtId, campusCode).isEmpty()) {
@@ -378,7 +385,8 @@ public class GrowthMetricsController {
         if (ctxError != null) {
             return ctxError;
         }
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         String quarterCode = quarterHolder[0];
         String campusCode = normalize(request.getCampusCode());
         if (campusRepository.findByDistrictIdAndCampusCode(districtId, campusCode).isEmpty()) {
