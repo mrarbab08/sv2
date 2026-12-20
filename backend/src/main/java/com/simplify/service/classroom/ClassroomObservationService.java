@@ -589,6 +589,7 @@ public class ClassroomObservationService {
                 .findByTeacherIdAndAcademicYearId(teacher.getTeacherId(), year.getAcademicYearId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         teacherName(teacher) + " is not on the " + year.getYearLabel() + " teacher roster."));
+        assertSameDistrict(v, teacherProfile);
         if (creating && "inactive".equalsIgnoreCase(teacherProfile.getStatus())) {
             throw new IllegalArgumentException(teacherName(teacher) + " is inactive for " + year.getYearLabel()
                     + " and cannot be observed.");
@@ -826,6 +827,10 @@ public class ClassroomObservationService {
     private Campus campusForTeacher(Teacher teacher, Integer districtId, Integer academicYearId) {
         ObservationTeacherProfile profile = teacherProfileRepository
                 .findByTeacherIdAndAcademicYearId(teacher.getTeacherId(), academicYearId).orElse(null);
+        if (profile != null && !Objects.equals(profile.getDistrictId(), districtId)) {
+            // Never borrow a campus from a roster row owned by another district.
+            profile = null;
+        }
         if (profile != null && profile.getCampusId() != null) {
             Campus campus = campusRepository.findById(profile.getCampusId()).orElse(null);
             if (campus != null) return campus;
@@ -1435,6 +1440,12 @@ public class ClassroomObservationService {
         Viewer v = viewer();
         requireRosterManager(v);
         Integer requestedId = body == null ? null : integer(body.get("id"));
+        if (requestedId != null) {
+            // Reject a roster row owned by another district before any campus/name resolution
+            // can touch it, regardless of what the request body claims.
+            teacherProfileRepository.findByTeacherIdAndAcademicYearId(requestedId, year.getAcademicYearId())
+                    .ifPresent(profile -> assertSameDistrict(v, profile));
+        }
         TeacherSaveResult result = saveTeacherInternal(v, year, body, requestedId, false);
         return teacherById(v, year, result.teacherId());
     }
@@ -1449,6 +1460,7 @@ public class ClassroomObservationService {
                 .findByTeacherIdAndAcademicYearId(teacherId, year.getAcademicYearId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Teacher " + teacherId + " is not on the " + year.getYearLabel() + " roster."));
+        assertSameDistrict(v, profile);
         assertPrincipalCampus(v, profile);
         String status = "inactive".equalsIgnoreCase(text(body.get("status"))) ? "inactive" : "active";
         profile.setStatus(status);
@@ -1545,6 +1557,10 @@ public class ClassroomObservationService {
                 : teacherProfileRepository
                         .findByTeacherIdAndAcademicYearId(requestedId, year.getAcademicYearId())
                         .orElse(null);
+        if (byId != null) {
+            // A roster row from another district must never be editable or reassignable here.
+            assertSameDistrict(v, byId);
+        }
         // Name-first identity: the canonical teacher is the normalized full name, so an entry
         // with a new ID but an existing name targets that teacher instead of duplicating it.
         String normalizedName = TeacherIdentityService.normalizeName(firstName, lastName);
@@ -1614,6 +1630,7 @@ public class ClassroomObservationService {
             }
 
             ObservationTeacherProfile target = byInstructor != null ? byInstructor : byId;
+            assertSameDistrict(v, target);
             assertPrincipalCampus(v, target);
             ensureEmailAvailable(v, year, email, target.getTeacherId());
             String storedInstructorId = notBlank(target.getInstructorId())
@@ -1723,6 +1740,23 @@ public class ClassroomObservationService {
         if ("principal".equals(v.mode()) && !Objects.equals(v.campusId(), profile.getCampusId())) {
             throw new ClassroomObservationForbiddenException("That teacher belongs to another campus.");
         }
+    }
+
+    /**
+     * Roster rows are district-owned. SuperAdmin may still operate globally, but every other
+     * caller may only read or mutate rows from their own district.
+     */
+    private static void assertSameDistrict(Viewer v, ObservationTeacherProfile profile) {
+        if (isSuperAdmin(v)) {
+            return;
+        }
+        if (!Objects.equals(v.districtId(), profile.getDistrictId())) {
+            throw new ClassroomObservationForbiddenException("That teacher belongs to another district.");
+        }
+    }
+
+    private static boolean isSuperAdmin(Viewer v) {
+        return v.roleName() != null && v.roleName().trim().equalsIgnoreCase("SuperAdmin");
     }
 
     private Map<String, Object> conflictDetails(Viewer v, AcademicYear year,
