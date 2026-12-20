@@ -60,7 +60,7 @@ public class StudentStandardsUploadController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false) String quarterCode) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         List<StudentStandardsUpload> list =
                 uploadListingService.listStudentStandardsUploads(districtId, academicYearId, quarterCode);
@@ -70,7 +70,7 @@ public class StudentStandardsUploadController {
     @Operation(summary = "Get student standards upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<StudentStandardsUpload>> getUploadById(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         return studentStandardsUploadRepository.findById(id)
                 .map(entity -> {
                     accessScope.scopeDistrict(entity.getDistrictId());
@@ -96,6 +96,7 @@ public class StudentStandardsUploadController {
     public ResponseEntity<ApiResponse<List<StudentStandardsAverageItemDto>>> postStandardAverages(
             @Valid @RequestBody StudentStandardsAverageRequest request) {
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         var scope = accessScope.current();
         if (scope.isTeacher()) {
             request.setTeacherId(scope.teacherId());
@@ -126,6 +127,7 @@ public class StudentStandardsUploadController {
     public ResponseEntity<ApiResponse<List<StudentStandardsStudentScoreDto>>> postStudentScores(
             @Valid @RequestBody StudentStandardsStudentScoresRequest request) {
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         var scope = accessScope.current();
         if (scope.isTeacher()) {
             request.setTeacherId(scope.teacherId());
@@ -166,7 +168,7 @@ public class StudentStandardsUploadController {
             @RequestParam("quarterCode") String quarterCode,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
@@ -215,7 +217,7 @@ public class StudentStandardsUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         var upload = studentStandardsUploadRepository.findById(id).orElse(null);
         if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)

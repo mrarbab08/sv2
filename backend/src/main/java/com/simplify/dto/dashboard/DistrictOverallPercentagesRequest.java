@@ -19,6 +19,9 @@ public class DistrictOverallPercentagesRequest {
     /** Optional CCMR month tab (e.g. February). When omitted, the latest month with CCMR data is used. */
     private String calendarMonth;
 
+    /** Optional campus code; set by the controller for a Principal so aggregates stay on their campus. */
+    private String campusCode;
+
     public Integer getDistrictId() {
         return districtId;
     }
@@ -49,5 +52,13 @@ public class DistrictOverallPercentagesRequest {
 
     public void setCalendarMonth(String calendarMonth) {
         this.calendarMonth = calendarMonth;
+    }
+
+    public String getCampusCode() {
+        return campusCode;
+    }
+
+    public void setCampusCode(String campusCode) {
+        this.campusCode = campusCode;
     }
 }

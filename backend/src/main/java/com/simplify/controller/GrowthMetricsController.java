@@ -133,6 +133,13 @@ public class GrowthMetricsController {
                 })
                 .toList();
 
+        Integer principalCampusId = accessScope.principalCampusIdOrNull();
+        if (principalCampusId != null) {
+            response = response.stream()
+                    .filter(row -> principalCampusId.equals(row.getCampusId()))
+                    .toList();
+        }
+
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
@@ -154,6 +161,7 @@ public class GrowthMetricsController {
         Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         String quarterCode = quarterHolder[0];
+        String principalCampus = accessScope.scopeCampusCode(null);
 
         CodeFilterBind codeFilters = resolveCodeFilters(request.getGrade(), request.getSubject());
 
@@ -170,7 +178,8 @@ public class GrowthMetricsController {
                         request.getEconomicDisadvantage(),
                         normalize(request.getEmergentBilingual()),
                         normalize(request.getEthnicity()),
-                        normalize(request.getTestLanguage()))
+                        normalize(request.getTestLanguage()),
+                        principalCampus)
                 .stream()
                 .map(item -> {
                     CampusCategoryGrowthMetricsResponse dto = new CampusCategoryGrowthMetricsResponse();
@@ -208,6 +217,8 @@ public class GrowthMetricsController {
         Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         String quarterCode = quarterHolder[0];
+        // A Principal only ever sees their own campus; other roles keep the request as sent.
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         String campusCodeFilter = normalize(request.getCampusCode());
         Integer campusCategoryId = request.getCampusCategoryId();
         Integer teacherId = request.getTeacherId();
@@ -288,7 +299,8 @@ public class GrowthMetricsController {
                         request.getEconomicDisadvantage(),
                         normalize(request.getEmergentBilingual()),
                         normalize(request.getEthnicity()),
-                        normalize(request.getTestLanguage()))
+                        normalize(request.getTestLanguage()),
+                        normalize(request.getCampusCode()))
                 .stream()
                 .filter(item -> item.getComponentScore() != null || item.getGrowth() != null)
                 .map(item -> {
@@ -325,6 +337,7 @@ public class GrowthMetricsController {
         Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         String quarterCode = quarterHolder[0];
         String campusCode = normalize(request.getCampusCode());
+        campusCode = accessScope.scopeCampusCode(campusCode);
         if (campusRepository.findByDistrictIdAndCampusCode(districtId, campusCode).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "Campus not found in district: " + campusCode));
@@ -389,6 +402,7 @@ public class GrowthMetricsController {
         Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         String quarterCode = quarterHolder[0];
         String campusCode = normalize(request.getCampusCode());
+        campusCode = accessScope.scopeCampusCode(campusCode);
         if (campusRepository.findByDistrictIdAndCampusCode(districtId, campusCode).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "Campus not found in district: " + campusCode));
@@ -452,6 +466,7 @@ public class GrowthMetricsController {
             @Valid @RequestBody TopClassroomsRequest request) {
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         String[] quarterHolder = new String[1];
         Optional<String> validationError = topClassroomsService.validateRequest(request, quarterHolder);
         if (validationError.isPresent()) {
@@ -479,6 +494,7 @@ public class GrowthMetricsController {
             @Valid @RequestBody TopStudentsRequest request) {
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         String[] quarterHolder = new String[1];
         Optional<String> validationError = topStudentsService.validateRequest(request, quarterHolder);
         if (validationError.isPresent()) {

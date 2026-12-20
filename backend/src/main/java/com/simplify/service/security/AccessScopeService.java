@@ -1,9 +1,11 @@
 package com.simplify.service.security;
 
 import com.simplify.config.JwtAuthenticationDetails;
+import com.simplify.entity.Campus;
 import com.simplify.entity.Teacher;
 import com.simplify.entity.User;
 import com.simplify.entity.UserRoleAssignment;
+import com.simplify.repository.CampusRepository;
 import com.simplify.repository.TeacherRepository;
 import com.simplify.service.user.CurrentUserService;
 import org.springframework.security.access.AccessDeniedException;
@@ -37,11 +39,14 @@ public class AccessScopeService {
 
     private final CurrentUserService currentUserService;
     private final TeacherRepository teacherRepository;
+    private final CampusRepository campusRepository;
 
     public AccessScopeService(CurrentUserService currentUserService,
-                              TeacherRepository teacherRepository) {
+                              TeacherRepository teacherRepository,
+                              CampusRepository campusRepository) {
         this.currentUserService = currentUserService;
         this.teacherRepository = teacherRepository;
+        this.campusRepository = campusRepository;
     }
 
     public Scope current() {
@@ -101,6 +106,81 @@ public class AccessScopeService {
         if (current().isTeacher()) {
             throw new AccessDeniedException("Teachers cannot access this data.");
         }
+    }
+
+    /**
+     * Principal callers are limited to their own assigned campus. Every other role keeps
+     * the requested value. Returns the campus that may actually be queried.
+     */
+    public Integer scopeCampus(Integer requestedCampusId) {
+        Scope scope = current();
+        if (!isRole(scope, "principal")) {
+            return requestedCampusId;
+        }
+        Integer ownCampusId = requirePrincipalCampusId(scope);
+        if (requestedCampusId != null && !requestedCampusId.equals(ownCampusId)) {
+            throw new AccessDeniedException("You can only access your own campus's data.");
+        }
+        return ownCampusId;
+    }
+
+    /**
+     * Same as {@link #scopeCampus(Integer)} for endpoints that identify the campus by code.
+     * Resolves the Principal's assigned campus and rejects any other requested code.
+     */
+    public String scopeCampusCode(String requestedCampusCode) {
+        Scope scope = current();
+        if (!isRole(scope, "principal")) {
+            return requestedCampusCode;
+        }
+        Campus own = requirePrincipalCampus(scope);
+        String ownCode = own.getCampusCode();
+        if (requestedCampusCode != null
+                && !requestedCampusCode.trim().equalsIgnoreCase(ownCode)) {
+            throw new AccessDeniedException("You can only access your own campus's data.");
+        }
+        return ownCode;
+    }
+
+    /** The Principal's assigned campus, or null for other roles. */
+    public Integer principalCampusIdOrNull() {
+        Scope scope = current();
+        return isRole(scope, "principal") ? requirePrincipalCampusId(scope) : null;
+    }
+
+    /** Rejects only Principal callers; every other role keeps its current access. */
+    public void requireNotPrincipal() {
+        if (isRole(current(), "principal")) {
+            throw new AccessDeniedException("This data is not available for a principal account.");
+        }
+    }
+
+    /**
+     * Writes that change district-wide setup or uploaded data are limited to DistrictAdmin
+     * and SuperAdmin. Principal and Teacher callers are rejected.
+     */
+    public void requireDistrictAdmin() {
+        Scope scope = current();
+        if (!scope.isSuperAdmin() && !isRole(scope, "districtadmin")) {
+            throw new AccessDeniedException("Only district administrators can perform this action.");
+        }
+    }
+
+    private Integer requirePrincipalCampusId(Scope scope) {
+        if (scope.campusId() == null) {
+            throw new AccessDeniedException("Your principal account is not linked to a campus.");
+        }
+        return scope.campusId();
+    }
+
+    private Campus requirePrincipalCampus(Scope scope) {
+        Integer campusId = requirePrincipalCampusId(scope);
+        return campusRepository.findById(campusId)
+                .orElseThrow(() -> new AccessDeniedException("Your assigned campus could not be found."));
+    }
+
+    private static boolean isRole(Scope scope, String role) {
+        return scope.roleName() != null && scope.roleName().trim().equalsIgnoreCase(role);
     }
 
     public Scope requireTeacherSelf(Integer requestedTeacherId) {

@@ -52,6 +52,7 @@ public class GrowthSheetUploadController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false) String quarterCode) {
+        accessScope.requireNotPrincipal();
         districtId = accessScope.scopeDistrict(districtId);
         List<GrowthSheetUpload> list =
                 uploadListingService.listGrowthSheetUploads(districtId, academicYearId, quarterCode);
@@ -61,7 +62,7 @@ public class GrowthSheetUploadController {
     @Operation(summary = "Get growth sheet upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<GrowthSheetUpload>> getUploadById(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         return growthSheetUploadRepository.findById(id)
                 .map(entity -> {
                     accessScope.scopeDistrict(entity.getDistrictId());
@@ -86,7 +87,7 @@ public class GrowthSheetUploadController {
             @RequestParam("quarterCode") String quarterCode,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
@@ -136,7 +137,7 @@ public class GrowthSheetUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         var upload = growthSheetUploadRepository.findById(id).orElse(null);
         if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -156,7 +157,7 @@ public class GrowthSheetUploadController {
     @Operation(summary = "Get growth upload status", description = "Poll until status is Completed or Failed.")
     @GetMapping("/upload/{uploadId}")
     public ResponseEntity<ApiResponse<GrowthSheetUploadResponse>> getUploadStatus(@PathVariable Integer uploadId) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         return uploadService.getUploadStatus(uploadId)
                 .map(response -> {
                     accessScope.scopeDistrict(response.getDistrictId());

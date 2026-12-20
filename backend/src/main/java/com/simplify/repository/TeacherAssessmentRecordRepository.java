@@ -31,6 +31,14 @@ public interface TeacherAssessmentRecordRepository
                            OR (tar.AverageScore IS NOT NULL
                                AND (:averageScoreMin IS NULL OR tar.AverageScore >= :averageScoreMin)
                                AND (:averageScoreMax IS NULL OR tar.AverageScore <= :averageScoreMax)))
+                      AND (:campusCode IS NULL OR :campusCode = ''
+                           OR EXISTS (
+                               SELECT 1
+                               FROM dbo.StudentGrowthRecords g
+                               WHERE g.DistrictId = tar.DistrictId
+                                 AND g.TeacherId = tar.TeacherIdExternal
+                                 AND LTRIM(RTRIM(g.CampusCode)) COLLATE Latin1_General_CI_AI
+                                     = LTRIM(RTRIM(:campusCode)) COLLATE Latin1_General_CI_AI))
             """;
 
     /** Lightweight bulk lookup for upsert keyed by business natural key. */
@@ -69,6 +77,7 @@ public interface TeacherAssessmentRecordRepository
             @Param("subjectCode") String subjectCode,
             @Param("averageScoreMin") BigDecimal averageScoreMin,
             @Param("averageScoreMax") BigDecimal averageScoreMax,
+            @Param("campusCode") String campusCode,
             @Param("offset") int offset,
             @Param("lim") int limit);
 
@@ -86,7 +95,8 @@ public interface TeacherAssessmentRecordRepository
             @Param("gradeCode") String gradeCode,
             @Param("subjectCode") String subjectCode,
             @Param("averageScoreMin") BigDecimal averageScoreMin,
-            @Param("averageScoreMax") BigDecimal averageScoreMax);
+            @Param("averageScoreMax") BigDecimal averageScoreMax,
+            @Param("campusCode") String campusCode);
 
     @Query(
             value =
@@ -205,6 +215,14 @@ public interface TeacherAssessmentRecordRepository
                                    = LTRIM(RTRIM(:campusCategoryCode)) COLLATE Latin1_General_CI_AI))
                       AND (:filterGrades = 0 OR LTRIM(RTRIM(tar.Grade)) IN (:gradeCodes))
                       AND (:filterSubjects = 0 OR LTRIM(RTRIM(tar.Subjects)) IN (:subjectCodes))
+                      AND (:campusCode IS NULL OR :campusCode = ''
+                           OR EXISTS (
+                               SELECT 1
+                               FROM dbo.StudentGrowthRecords g
+                               WHERE g.DistrictId = tar.DistrictId
+                                 AND g.TeacherId = tar.TeacherIdExternal
+                                 AND LTRIM(RTRIM(g.CampusCode)) COLLATE Latin1_General_CI_AI
+                                     = LTRIM(RTRIM(:campusCode)) COLLATE Latin1_General_CI_AI))
                     GROUP BY tar.TeacherIdExternal, tar.Subjects
                 ) aggregated
             ) ranked
@@ -219,6 +237,7 @@ public interface TeacherAssessmentRecordRepository
             @Param("gradeCodes") List<String> gradeCodes,
             @Param("filterSubjects") int filterSubjects,
             @Param("subjectCodes") List<String> subjectCodes,
+            @Param("campusCode") String campusCode,
             @Param("top") int top);
 
     interface TopTeacherProjection {
@@ -241,8 +260,17 @@ public interface TeacherAssessmentRecordRepository
             WHERE tar.DistrictId = :districtId
               AND tar.AcademicYearId = :academicYearId
               AND tar.AverageScore IS NOT NULL
+              AND (:campusCode IS NULL OR :campusCode = ''
+                   OR EXISTS (
+                       SELECT 1
+                       FROM dbo.StudentGrowthRecords g
+                       WHERE g.DistrictId = tar.DistrictId
+                         AND g.TeacherId = tar.TeacherIdExternal
+                         AND LTRIM(RTRIM(g.CampusCode)) COLLATE Latin1_General_CI_AI
+                             = LTRIM(RTRIM(:campusCode)) COLLATE Latin1_General_CI_AI))
             """, nativeQuery = true)
     BigDecimal findDistrictAverageTeacherScore(
             @Param("districtId") Integer districtId,
-            @Param("academicYearId") Integer academicYearId);
+            @Param("academicYearId") Integer academicYearId,
+            @Param("campusCode") String campusCode);
 }

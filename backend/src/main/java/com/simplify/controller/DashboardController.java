@@ -44,6 +44,7 @@ public class DashboardController {
             @Valid @RequestBody DistrictOverallPercentagesRequest request) {
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         var validationError = overallPercentagesService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));

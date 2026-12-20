@@ -65,7 +65,7 @@ public class DistrictSubjectController {
     @PutMapping("/sync")
     public ResponseEntity<?> sync(
             @Valid @RequestBody DistrictSubjectSyncRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         try {
             DistrictSubjectSyncResultDto result = districtSubjectService.sync(request);

@@ -72,6 +72,7 @@ public class CampusGradeController {
             }
         }
         int activeFlag = activeOnly ? 1 : 0;
+        campusId = accessScope.scopeCampus(campusId);
         List<Object[]> rows = districtId != null
                 ? campusGradeRepository.findDetailRowsFiltered(districtId, campusId, activeFlag)
                 : campusGradeRepository.findAllDetailRowsFiltered(null, campusId, activeFlag);
@@ -81,7 +82,10 @@ public class CampusGradeController {
     @Operation(summary = "Get campus grade by ID")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<CampusGradeItemDto>> getById(@PathVariable Integer id) {
-        campusGradeRepository.findById(id).ifPresent(cg -> accessScope.scopeDistrict(cg.getDistrictId()));
+        campusGradeRepository.findById(id).ifPresent(cg -> {
+            accessScope.scopeDistrict(cg.getDistrictId());
+            accessScope.scopeCampus(cg.getCampusId());
+        });
         List<Object[]> rows = campusGradeRepository.findDetailRowById(id);
         if (rows.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -93,7 +97,7 @@ public class CampusGradeController {
     @Operation(summary = "Create campus grade")
     @PostMapping
     public ResponseEntity<ApiResponse<CampusGradeItemDto>> create(@Valid @RequestBody CampusGradeRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         Optional<String> validationError = validateRequest(request, null);
         if (validationError.isPresent()) {
@@ -116,9 +120,12 @@ public class CampusGradeController {
     public ResponseEntity<ApiResponse<CampusGradeItemDto>> update(
             @PathVariable Integer id,
             @Valid @RequestBody CampusGradeRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
-        campusGradeRepository.findById(id).ifPresent(cg -> accessScope.scopeDistrict(cg.getDistrictId()));
+        campusGradeRepository.findById(id).ifPresent(cg -> {
+            accessScope.scopeDistrict(cg.getDistrictId());
+            accessScope.scopeCampus(cg.getCampusId());
+        });
         Optional<String> validationError = validateRequest(request, id);
         if (validationError.isPresent()) {
             HttpStatus status = validationError.get().startsWith("Campus grade already exists")
@@ -142,7 +149,7 @@ public class CampusGradeController {
     @Operation(summary = "Delete campus grade")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         var campusGrade = campusGradeRepository.findById(id).orElse(null);
         if (campusGrade == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -162,7 +169,7 @@ public class CampusGradeController {
                     """)
     @PutMapping("/sync")
     public ResponseEntity<?> sync(@Valid @RequestBody CampusGradeSyncRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         try {
             CampusGradeSyncResultDto result = campusGradeService.sync(request);

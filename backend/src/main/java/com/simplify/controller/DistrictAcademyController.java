@@ -63,7 +63,7 @@ public class DistrictAcademyController {
     @Operation(summary = "Create district academy")
     @PostMapping
     public ResponseEntity<ApiResponse<DistrictAcademy>> create(@Valid @RequestBody DistrictAcademyRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -83,7 +83,7 @@ public class DistrictAcademyController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<DistrictAcademy>> update(@PathVariable Integer id,
                                                                  @Valid @RequestBody DistrictAcademyRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         districtAcademyRepository.findById(id).ifPresent(a -> accessScope.scopeDistrict(a.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {

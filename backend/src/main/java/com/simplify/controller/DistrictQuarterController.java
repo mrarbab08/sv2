@@ -91,7 +91,7 @@ public class DistrictQuarterController {
     @Operation(summary = "Create district quarter")
     @PostMapping
     public ResponseEntity<ApiResponse<DistrictQuarter>> create(@Valid @RequestBody DistrictQuarterRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         Optional<String> validationError = validateRequest(request, null);
         if (validationError.isPresent()) {
@@ -114,7 +114,7 @@ public class DistrictQuarterController {
     public ResponseEntity<ApiResponse<DistrictQuarter>> update(
             @PathVariable Integer id,
             @Valid @RequestBody DistrictQuarterRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         districtQuarterRepository.findById(id).ifPresent(q -> accessScope.scopeDistrict(q.getDistrictId()));
         Optional<String> validationError = validateRequest(request, id);

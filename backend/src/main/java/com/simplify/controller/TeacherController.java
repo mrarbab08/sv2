@@ -6,8 +6,7 @@ import com.simplify.dto.teacher.TeacherSummaryDto;
 import com.simplify.dto.teacher.TopTeacherItemDto;
 import com.simplify.dto.teacher.TopTeachersRequest;
 import com.simplify.service.teacher.TeacherScopeService;
-import com.simplify.service.teacher.TopTeachersService;
-import io.swagger.v3.oas.annotations.Operation;
+import com.simplify.service.teacher.TopTeachersService;import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -52,6 +51,7 @@ public class TeacherController {
             @RequestParam String campusCode) {
         accessScope.requireNotTeacher();
         districtId = accessScope.scopeDistrict(districtId);
+        campusCode = accessScope.scopeCampusCode(campusCode);
         var validationError = teacherScopeService.validateCampusRequest(districtId, campusCode);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -75,6 +75,7 @@ public class TeacherController {
             @Valid @RequestBody TeacherScopeRequest request) {
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         var validationError = teacherScopeService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -101,11 +102,12 @@ public class TeacherController {
             @Valid @RequestBody TopTeachersRequest request) {
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        String campusCode = accessScope.scopeCampusCode(null);
         var validationError = topTeachersService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
         }
-        List<TopTeacherItemDto> data = topTeachersService.findTopTeachers(request);
+        List<TopTeacherItemDto> data = topTeachersService.findTopTeachers(request, campusCode);
         return ResponseEntity.ok(ApiResponse.success(data));
     }
 }

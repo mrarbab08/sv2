@@ -67,7 +67,8 @@ public class DistrictOverallPercentagesService {
                     districtId,
                     academicYearId,
                     calendarMonth,
-                    request.getNotLikelyCredits());
+                    request.getNotLikelyCredits(),
+                    request.getCampusCode());
             if (!ccmrRows.isEmpty()) {
                 Object[] row = ccmrRows.get(0);
                 graduationRate = toScaled(row[0]);
@@ -76,7 +77,8 @@ public class DistrictOverallPercentagesService {
         }
 
         BigDecimal teachers = toScaled(
-                teacherAssessmentRecordRepository.findDistrictAverageTeacherScore(districtId, academicYearId));
+                teacherAssessmentRecordRepository.findDistrictAverageTeacherScore(
+                        districtId, academicYearId, request.getCampusCode()));
 
         DistrictOverallPercentagesResponse response = new DistrictOverallPercentagesResponse();
         response.setCcmrRate(ccmrRate);

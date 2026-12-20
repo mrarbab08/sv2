@@ -132,6 +132,7 @@ public interface GrowthMetricsRepository extends Repository<Campus, Integer> {
             LEFT JOIN dbo.Campuses c
                 ON c.CampusCategoryId = cc.CampusCategoryId
                AND c.DistrictId = :districtId
+               AND (:campusCode IS NULL OR c.CampusCode = :campusCode)
             OUTER APPLY (
                 SELECT TOP 1 *
                 FROM dbo.GrowthSheetUploads gsu
@@ -161,7 +162,8 @@ public interface GrowthMetricsRepository extends Repository<Campus, Integer> {
             @Param("economicDisadvantage") Boolean economicDisadvantage,
             @Param("emergentBilingual") String emergentBilingual,
             @Param("ethnicity") String ethnicity,
-            @Param("testLanguage") String testLanguage);
+            @Param("testLanguage") String testLanguage,
+            @Param("campusCode") String campusCode);
 
     @Query(value = """
             SELECT

@@ -61,6 +61,7 @@ public class TeacherAssessmentUploadController {
     public ResponseEntity<ApiResponse<List<TeacherAssessmentUpload>>> listUploads(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
+        accessScope.requireNotPrincipal();
         districtId = accessScope.scopeDistrict(districtId);
         List<TeacherAssessmentUpload> list =
                 uploadListingService.listTeacherAssessmentUploads(districtId, academicYearId);
@@ -70,7 +71,7 @@ public class TeacherAssessmentUploadController {
     @Operation(summary = "Get teacher assessment upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<TeacherAssessmentUpload>> getUploadById(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         return teacherAssessmentUploadRepository.findById(id)
                 .map(entity -> {
                     accessScope.scopeDistrict(entity.getDistrictId());
@@ -129,7 +130,8 @@ public class TeacherAssessmentUploadController {
         }
         TeacherAssessmentRecordPageResponse page = uploadService.listRecordsByDistrictAndAcademicYear(
                 districtId, academicYearId, offset, limit,
-                gradeCode, subjectCode, averageScoreMin, averageScoreMax, teacherFilter);
+                gradeCode, subjectCode, averageScoreMin, averageScoreMax, teacherFilter,
+                accessScope.scopeCampusCode(null));
         return ResponseEntity.ok(ApiResponse.success(page));
     }
 
@@ -162,7 +164,7 @@ public class TeacherAssessmentUploadController {
             @RequestParam(value = "scoreMultiplier", required = false) BigDecimal scoreMultiplier,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
@@ -212,7 +214,7 @@ public class TeacherAssessmentUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         var upload = teacherAssessmentUploadRepository.findById(id).orElse(null);
         if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)

@@ -62,6 +62,7 @@ public class StudentGrowthRecordController {
             @RequestParam(required = false) String ethnicity,
             @RequestParam(required = false) String testLanguage) {
         districtId = accessScope.scopeDistrict(districtId);
+        campusCode = accessScope.scopeCampusCode(campusCode);
         var scope = accessScope.current();
         if (scope.isTeacher()) {
             // A teacher only ever reads their own students, whatever filter was sent.
@@ -106,6 +107,7 @@ public class StudentGrowthRecordController {
     public ResponseEntity<ApiResponse<StudentGrowthRecordListResponse>> listByTeacher(
             @Valid @RequestBody StudentGrowthRecordByTeacherRequest request) {
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         accessScope.requireTeacherSelf(request.getTeacherId());
         var requestError = queryService.validateListRequest(
                 request.getDistrictId(), request.getAcademicYearId(), request.getQuarterCode());

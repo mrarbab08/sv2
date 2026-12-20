@@ -52,6 +52,10 @@ public class CampusController {
                     ? campusRepository.findByIsActiveTrueOrderByCampusNameAsc()
                     : campusRepository.findAllByOrderByCampusNameAsc();
         }
+        Integer principalCampusId = accessScope.principalCampusIdOrNull();
+        if (principalCampusId != null) {
+            list = list.stream().filter(c -> principalCampusId.equals(c.getCampusId())).toList();
+        }
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
@@ -61,6 +65,7 @@ public class CampusController {
         return campusRepository.findById(id)
                 .map(c -> {
                     accessScope.scopeDistrict(c.getDistrictId());
+                    accessScope.scopeCampus(c.getCampusId());
                     return ResponseEntity.ok(ApiResponse.success(c));
                 })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "Campus not found")));
@@ -69,7 +74,7 @@ public class CampusController {
     @Operation(summary = "Create campus")
     @PostMapping
     public ResponseEntity<ApiResponse<Campus>> create(@Valid @RequestBody CampusRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -87,7 +92,7 @@ public class CampusController {
     @Operation(summary = "Update campus")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<Campus>> update(@PathVariable Integer id, @Valid @RequestBody CampusRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         campusRepository.findById(id).ifPresent(c -> accessScope.scopeDistrict(c.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {

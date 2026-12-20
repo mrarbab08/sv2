@@ -57,7 +57,7 @@ public class RawscoresUploadController {
             @RequestParam("academicYearId") Integer academicYearId,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
@@ -87,7 +87,7 @@ public class RawscoresUploadController {
     public ResponseEntity<ApiResponse<List<RawscoresUpload>>> list(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         List<RawscoresUpload> list;
         if (districtId != null && academicYearId != null) {
@@ -105,7 +105,7 @@ public class RawscoresUploadController {
     @Operation(summary = "Get rawscores upload by id")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<RawscoresUpload>> getById(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         return rawscoresUploadRepository.findById(id)
                 .map(u -> {
                     accessScope.scopeDistrict(u.getDistrictId());
@@ -117,7 +117,7 @@ public class RawscoresUploadController {
     @Operation(summary = "Create rawscores upload (metadata only)", description = "Does not parse a file; use POST .../upload to import rows.")
     @PostMapping
     public ResponseEntity<ApiResponse<RawscoresUpload>> create(@Valid @RequestBody RawscoresUploadRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -146,7 +146,7 @@ public class RawscoresUploadController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<RawscoresUpload>> update(
             @PathVariable Integer id, @Valid @RequestBody RawscoresUploadRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var existingUpload = rawscoresUploadRepository.findById(id).orElse(null);
         if (existingUpload != null) {
@@ -184,7 +184,7 @@ public class RawscoresUploadController {
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         var upload = rawscoresUploadRepository.findById(id).orElse(null);
         if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "Rawscores upload not found"));

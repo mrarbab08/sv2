@@ -170,10 +170,18 @@ public interface CCMRRecordRepository extends JpaRepository<CCMRRecord, Integer>
             WHERE r.DistrictId = :districtId
               AND r.AcademicYearId = :academicYearId
               AND r.CalendarMonth = :calendarMonth
+              AND (:campusCode IS NULL OR EXISTS (
+                    SELECT 1
+                    FROM dbo.Students s
+                    INNER JOIN dbo.Campuses c ON c.CampusId = s.CampusId
+                    WHERE s.LocalId = r.LocalId
+                      AND c.DistrictId = r.DistrictId
+                      AND c.CampusCode = :campusCode))
             """, nativeQuery = true)
     List<Object[]> findDistrictOverallRatesByDistrictYearAndMonth(
             @Param("districtId") Integer districtId,
             @Param("academicYearId") Integer academicYearId,
             @Param("calendarMonth") String calendarMonth,
-            @Param("notLikelyCredits") BigDecimal notLikelyCredits);
+            @Param("notLikelyCredits") BigDecimal notLikelyCredits,
+            @Param("campusCode") String campusCode);
 }

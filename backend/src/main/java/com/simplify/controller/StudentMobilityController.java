@@ -43,6 +43,7 @@ public class StudentMobilityController {
             @Valid @RequestBody StudentQuarterMobilityRequest request) {
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        request.setCampusCode(accessScope.scopeCampusCode(request.getCampusCode()));
         try {
             return ResponseEntity.ok(ApiResponse.success(
                     studentMobilityService.compareToPreviousQuarter(request)));

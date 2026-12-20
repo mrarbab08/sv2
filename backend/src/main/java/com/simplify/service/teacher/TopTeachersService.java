@@ -52,6 +52,15 @@ public class TopTeachersService {
 
     @Transactional(readOnly = true)
     public List<TopTeacherItemDto> findTopTeachers(TopTeachersRequest request) {
+        return findTopTeachers(request, null);
+    }
+
+    /**
+     * @param campusCode when set, only assessment rows for that campus are ranked
+     *                   (used to scope a Principal to their assigned campus)
+     */
+    @Transactional(readOnly = true)
+    public List<TopTeacherItemDto> findTopTeachers(TopTeachersRequest request, String campusCode) {
         String categoryCode = normalize(request.getCampusCategoryCode());
         CodeFilterBind codeFilters = resolveCodeFilters(request.getGradeCode(), request.getSubjectCode());
         List<TeacherAssessmentRecordRepository.TopTeacherProjection> rows =
@@ -63,6 +72,7 @@ public class TopTeachersService {
                         codeFilters.gradeCodes(),
                         codeFilters.filterSubjects(),
                         codeFilters.subjectCodes(),
+                        normalize(campusCode),
                         request.getTop());
 
         List<TopTeacherItemDto> out = new ArrayList<>(rows.size());

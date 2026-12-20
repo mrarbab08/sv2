@@ -66,7 +66,7 @@ public class CCMRSheetUploadController {
     public ResponseEntity<ApiResponse<List<CCMRSheetUpload>>> listUploads(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         List<CCMRSheetUpload> list = uploadListingService.listCcmrSheetUploads(districtId, academicYearId);
         return ResponseEntity.ok(ApiResponse.success(list));
@@ -75,7 +75,7 @@ public class CCMRSheetUploadController {
     @Operation(summary = "Get CCMR sheet upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<CCMRSheetUpload>> getUploadById(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         return ccmrSheetUploadRepository.findById(id)
                 .map(entity -> {
                     accessScope.scopeDistrict(entity.getDistrictId());
@@ -111,6 +111,13 @@ public class CCMRSheetUploadController {
         }
         List<CCMRRecordItemDto> data = recordQueryService.listRecords(
                 districtId, academicYearId, calendarMonth, academyCode);
+        String principalCampus = accessScope.scopeCampusCode(null);
+        if (principalCampus != null) {
+            data = data.stream()
+                    .filter(r -> r.getCampusCode() != null
+                            && principalCampus.equalsIgnoreCase(r.getCampusCode().trim()))
+                    .toList();
+        }
         return ResponseEntity.ok(ApiResponse.success(data));
     }
 
@@ -128,7 +135,7 @@ public class CCMRSheetUploadController {
     @PostMapping(value = "/academy-stats", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<CCMRAcademyStatsItemDto>>> postAcademyStats(
             @Valid @RequestBody CCMRAcademyStatsRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = academyStatsService.validateRequest(request);
         if (validationError.isPresent()) {
@@ -150,7 +157,7 @@ public class CCMRSheetUploadController {
     @PostMapping(value = "/academy-grad-rate-by-month", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<CCMRAcademyMonthlyGradRateDto>>> postAcademyGradRateByMonth(
             @Valid @RequestBody CCMRAcademyMonthlyGradRateRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = academyStatsService.validateMonthlyGradRateRequest(request);
         if (validationError.isPresent()) {
@@ -171,7 +178,7 @@ public class CCMRSheetUploadController {
     @PostMapping(value = "/monthly-rates", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<CCMRDistrictMonthRateDto>>> postDistrictMonthlyRates(
             @Valid @RequestBody CCMRDistrictMonthlyRatesRequest request) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = academyStatsService.validateDistrictMonthlyRatesRequest(request);
         if (validationError.isPresent()) {
@@ -199,7 +206,7 @@ public class CCMRSheetUploadController {
             @RequestParam("academicYearId") Integer academicYearId,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
@@ -247,7 +254,7 @@ public class CCMRSheetUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        accessScope.requireNotTeacher();
+        accessScope.requireDistrictAdmin();
         var upload = ccmrSheetUploadRepository.findById(id).orElse(null);
         if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
