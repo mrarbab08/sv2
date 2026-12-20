@@ -450,6 +450,8 @@ public class GrowthMetricsController {
     @PostMapping("/top-classrooms")
     public ResponseEntity<ApiResponse<List<TeacherGrowthMetricsResponse>>> getTopClassrooms(
             @Valid @RequestBody TopClassroomsRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         String[] quarterHolder = new String[1];
         Optional<String> validationError = topClassroomsService.validateRequest(request, quarterHolder);
         if (validationError.isPresent()) {
@@ -475,6 +477,8 @@ public class GrowthMetricsController {
     @PostMapping("/top-students")
     public ResponseEntity<ApiResponse<List<TopStudentItemDto>>> getTopStudents(
             @Valid @RequestBody TopStudentsRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         String[] quarterHolder = new String[1];
         Optional<String> validationError = topStudentsService.validateRequest(request, quarterHolder);
         if (validationError.isPresent()) {

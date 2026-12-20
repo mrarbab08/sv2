@@ -21,11 +21,14 @@ public class ObservationController {
 
     private final ObservationService observationService;
     private final ObservationAnalyticsService analyticsService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public ObservationController(ObservationService observationService,
-                                 ObservationAnalyticsService analyticsService) {
+                                 ObservationAnalyticsService analyticsService,
+                                 com.simplify.service.security.AccessScopeService accessScope) {
         this.observationService = observationService;
         this.analyticsService = analyticsService;
+        this.accessScope = accessScope;
     }
 
     // ------------------------------------------------------------------ templates
@@ -67,6 +70,8 @@ public class ObservationController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        districtId = accessScope.scopeDistrict(districtId);
+        if (accessScope.current().isTeacher()) teacherId = accessScope.current().teacherId();
         return ResponseEntity.ok(ApiResponse.success(observationService.list(
                 districtId, academicYearId, quarterCode, campusId, teacherId, status, from, to)));
     }
@@ -74,6 +79,7 @@ public class ObservationController {
     @Operation(summary = "Get one observation with ratings")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ObservationDto>> get(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return observationService.get(id)
                 .map(o -> ResponseEntity.ok(ApiResponse.success(o)))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -83,6 +89,7 @@ public class ObservationController {
     @Operation(summary = "Create an observation (Draft or Submitted)")
     @PostMapping
     public ResponseEntity<ApiResponse<ObservationDto>> create(@RequestBody ObservationRequest request) {
+        accessScope.requireNotTeacher();
         try {
             ObservationDto created = observationService.create(request);
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -96,6 +103,7 @@ public class ObservationController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<ObservationDto>> update(@PathVariable Integer id,
                                                               @RequestBody ObservationRequest request) {
+        accessScope.requireNotTeacher();
         try {
             return ResponseEntity.ok(ApiResponse.success("Observation updated", observationService.update(id, request)));
         } catch (IllegalArgumentException e) {
@@ -108,6 +116,7 @@ public class ObservationController {
     @Operation(summary = "Delete an observation and its ratings")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         try {
             observationService.delete(id);
             return ResponseEntity.ok(ApiResponse.success("Observation deleted", null));

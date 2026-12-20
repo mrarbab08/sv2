@@ -36,6 +36,14 @@ public class DistrictController {
     public ResponseEntity<ApiResponse<List<District>>> list(
             @RequestParam(required = false) Integer stateId,
             @RequestParam(required = false, defaultValue = "false") boolean activeOnly) {
+        var scope = accessScope.current();
+        if (!scope.isSuperAdmin()) {
+            // Every other role only ever sees its own district.
+            List<District> own = scope.districtId() == null
+                    ? List.of()
+                    : districtRepository.findById(scope.districtId()).map(List::of).orElse(List.of());
+            return ResponseEntity.ok(ApiResponse.success(own));
+        }
         List<District> list;
         if (stateId != null) {
             list = activeOnly
@@ -52,6 +60,11 @@ public class DistrictController {
     @Operation(summary = "Get district by ID")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<District>> getById(@PathVariable Integer id) {
+        var scope = accessScope.current();
+        if (!scope.isSuperAdmin() && !java.util.Objects.equals(id, scope.districtId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can only access your own district.");
+        }
         return districtRepository.findById(id)
                 .map(d -> ResponseEntity.ok(ApiResponse.success(d)))
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "District not found")));

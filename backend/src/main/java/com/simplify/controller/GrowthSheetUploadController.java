@@ -30,14 +30,17 @@ public class GrowthSheetUploadController {
     private final GrowthSheetUploadService uploadService;
     private final UploadListingService uploadListingService;
     private final GrowthSheetUploadRepository growthSheetUploadRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public GrowthSheetUploadController(
             GrowthSheetUploadService uploadService,
             UploadListingService uploadListingService,
-            GrowthSheetUploadRepository growthSheetUploadRepository) {
+            GrowthSheetUploadRepository growthSheetUploadRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.uploadService = uploadService;
         this.uploadListingService = uploadListingService;
         this.growthSheetUploadRepository = growthSheetUploadRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -49,6 +52,7 @@ public class GrowthSheetUploadController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false) String quarterCode) {
+        districtId = accessScope.scopeDistrict(districtId);
         List<GrowthSheetUpload> list =
                 uploadListingService.listGrowthSheetUploads(districtId, academicYearId, quarterCode);
         return ResponseEntity.ok(ApiResponse.success(list));
@@ -78,6 +82,8 @@ public class GrowthSheetUploadController {
             @RequestParam("quarterCode") String quarterCode,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));
