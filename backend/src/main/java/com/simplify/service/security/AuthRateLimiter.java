@@ -25,6 +25,8 @@ public class AuthRateLimiter {
     static final Duration WINDOW = Duration.ofMinutes(15);
     static final Duration BASE_LOCKOUT = Duration.ofMinutes(15);
     static final Duration MAX_LOCKOUT = Duration.ofHours(24);
+    /** Hard cap on tracked buckets so spoofed/rotating keys cannot grow the map without bound. */
+    static final int MAX_ENTRIES = 10_000;
 
     private final Map<String, Attempts> attemptsByKey = new ConcurrentHashMap<>();
     private final BackoffClock clock;
@@ -105,14 +107,38 @@ public class AuthRateLimiter {
     }
 
     private void prune(Instant now) {
-        if (attemptsByKey.size() < 1000) {
+        if (attemptsByKey.size() > 1000) {
+            attemptsByKey.entrySet().removeIf(entry -> {
+                Attempts attempts = entry.getValue();
+                boolean locked = attempts.lockedUntil() != null && attempts.lockedUntil().isAfter(now);
+                return !locked && attempts.windowStart().plus(MAX_LOCKOUT).isBefore(now);
+            });
+        }
+        if (attemptsByKey.size() < MAX_ENTRIES) {
             return;
         }
-        attemptsByKey.entrySet().removeIf(entry -> {
-            Attempts attempts = entry.getValue();
-            boolean locked = attempts.lockedUntil() != null && attempts.lockedUntil().isAfter(now);
-            return !locked && attempts.windowStart().plus(MAX_LOCKOUT).isBefore(now);
-        });
+        // Hard bound: evict the oldest unlocked buckets first, then the oldest locked ones.
+        evictOldest(now, false, attemptsByKey.size() - MAX_ENTRIES + 1);
+        if (attemptsByKey.size() >= MAX_ENTRIES) {
+            evictOldest(now, true, attemptsByKey.size() - MAX_ENTRIES + 1);
+        }
+    }
+
+    private void evictOldest(Instant now, boolean includeLocked, int count) {
+        attemptsByKey.entrySet().stream()
+                .filter(entry -> includeLocked
+                        || entry.getValue().lockedUntil() == null
+                        || !entry.getValue().lockedUntil().isAfter(now))
+                .sorted(java.util.Comparator.comparing(entry -> entry.getValue().windowStart()))
+                .limit(Math.max(0, count))
+                .map(java.util.Map.Entry::getKey)
+                .toList()
+                .forEach(attemptsByKey::remove);
+    }
+
+    /** Visible for tests: number of tracked buckets. */
+    int entryCount() {
+        return attemptsByKey.size();
     }
 
     private static int maxFor(String action, boolean ip) {

@@ -12,6 +12,7 @@ import com.simplify.service.AuthService;
 import com.simplify.service.PasswordResetService;
 import com.simplify.service.security.AccessScopeService;
 import com.simplify.service.security.AuthRateLimiter;
+import com.simplify.service.security.ClientIpResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,13 +32,16 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
     private final AccessScopeService accessScope;
     private final AuthRateLimiter rateLimiter;
+    private final ClientIpResolver clientIpResolver;
 
     public AuthController(AuthService authService, PasswordResetService passwordResetService,
-                          AccessScopeService accessScope, AuthRateLimiter rateLimiter) {
+                          AccessScopeService accessScope, AuthRateLimiter rateLimiter,
+                          ClientIpResolver clientIpResolver) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
         this.accessScope = accessScope;
         this.rateLimiter = rateLimiter;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Operation(
@@ -50,7 +54,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request,
                                                            HttpServletRequest httpRequest) {
-        String clientIp = clientIp(httpRequest);
+        String clientIp = clientIpResolver.resolve(httpRequest);
         String account = request.getEmail();
         rateLimiter.checkAllowed("login", clientIp, account);
         AuthResponse response;
@@ -98,7 +102,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<ForgotPasswordResponse>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request,
             HttpServletRequest httpRequest) {
-        String clientIp = clientIp(httpRequest);
+        String clientIp = clientIpResolver.resolve(httpRequest);
         String account = request.getEmail();
         rateLimiter.checkAllowed("forgot", clientIp, account);
         // Count every request (sent or not) so the endpoint cannot be used to spray emails
@@ -108,12 +112,6 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(
                 "If an account exists for that email, a password reset link has been sent.",
                 response));
-    }
-
-    /** Client address as seen by the server. Forwarded headers are not trusted by default. */
-    private static String clientIp(HttpServletRequest request) {
-        String remote = request.getRemoteAddr();
-        return remote == null || remote.isBlank() ? "unknown" : remote;
     }
 
     @Operation(

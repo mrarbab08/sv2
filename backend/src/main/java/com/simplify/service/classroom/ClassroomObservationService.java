@@ -95,10 +95,10 @@ public class ClassroomObservationService {
 
     // ------------------------------------------------------------------ viewer + scope
 
-    private record Viewer(String mode, String name, String roleName, Integer userId,
-                          Integer districtId, Integer campusId, Integer teacherId) { }
+    record Viewer(String mode, String name, String roleName, Integer userId,
+                  Integer districtId, Integer campusId, Integer teacherId) { }
 
-    private Viewer viewer() {
+    Viewer viewer() {
         User user = currentUserService.getCurrentUser()
                 .orElseThrow(() -> new ClassroomObservationForbiddenException(
                         "Your portal account could not be resolved. Sign in again."));
@@ -145,7 +145,9 @@ public class ClassroomObservationService {
         if (districtId == null && campus != null) {
             districtId = campus.getDistrictId();
         }
-        if (districtId == null) {
+        if (districtId == null && !isSuperAdminRole(roleName)) {
+            // H3 stays fail-closed: unknown roles and district-less non-SuperAdmin accounts
+            // are denied. SuperAdmin is platform-wide and has no district by design.
             throw new ClassroomObservationForbiddenException(
                     "Your account is not linked to a district. Ask an administrator to assign one.");
         }
@@ -1388,6 +1390,7 @@ public class ClassroomObservationService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> settingsMap(Integer districtId) {
+        if (districtId == null) return defaultSettings();
         ObservationSetting stored = settingRepository.findById(districtId).orElse(null);
         if (stored == null) return defaultSettings();
         Map<String, Object> parsed = parseObject(stored.getSettingsJson());
@@ -1756,7 +1759,11 @@ public class ClassroomObservationService {
     }
 
     private static boolean isSuperAdmin(Viewer v) {
-        return v.roleName() != null && v.roleName().trim().equalsIgnoreCase("SuperAdmin");
+        return isSuperAdminRole(v.roleName());
+    }
+
+    private static boolean isSuperAdminRole(String roleName) {
+        return roleName != null && roleName.trim().equalsIgnoreCase("SuperAdmin");
     }
 
     private Map<String, Object> conflictDetails(Viewer v, AcademicYear year,
@@ -1815,6 +1822,7 @@ public class ClassroomObservationService {
                 .toList();
     }
     private String districtName(Integer districtId) {
+        if (districtId == null) return "";
         return districtRepository.findById(districtId)
                 .map(District::getDistrictName)
                 .orElse("");

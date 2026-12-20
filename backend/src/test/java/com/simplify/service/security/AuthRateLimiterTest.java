@@ -100,4 +100,13 @@ class AuthRateLimiterTest {
                 () -> limiter.checkAllowed("login", "10.0.0.1", "user@example.com"));
         assertTrue(ex.getRetryAfterSeconds() <= 5 * 60);
     }
+
+    @Test
+    void trackedBucketsStayBounded() {
+        for (int i = 0; i < AuthRateLimiter.MAX_ENTRIES + 500; i++) {
+            limiter.recordFailure("login", "10.0.0.1", "user" + i + "@example.com");
+        }
+        assertTrue(limiter.entryCount() <= AuthRateLimiter.MAX_ENTRIES,
+                "entry count was " + limiter.entryCount());
+    }
 }
