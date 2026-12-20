@@ -41,18 +41,21 @@ public class CCMRSheetUploadController {
     private final CCMRRecordQueryService recordQueryService;
     private final UploadListingService uploadListingService;
     private final CCMRSheetUploadRepository ccmrSheetUploadRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public CCMRSheetUploadController(
             CCMRSheetUploadService uploadService,
             CCMRAcademyStatsService academyStatsService,
             CCMRRecordQueryService recordQueryService,
             UploadListingService uploadListingService,
-            CCMRSheetUploadRepository ccmrSheetUploadRepository) {
+            CCMRSheetUploadRepository ccmrSheetUploadRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.uploadService = uploadService;
         this.academyStatsService = academyStatsService;
         this.recordQueryService = recordQueryService;
         this.uploadListingService = uploadListingService;
         this.ccmrSheetUploadRepository = ccmrSheetUploadRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -63,6 +66,8 @@ public class CCMRSheetUploadController {
     public ResponseEntity<ApiResponse<List<CCMRSheetUpload>>> listUploads(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         List<CCMRSheetUpload> list = uploadListingService.listCcmrSheetUploads(districtId, academicYearId);
         return ResponseEntity.ok(ApiResponse.success(list));
     }
@@ -70,8 +75,12 @@ public class CCMRSheetUploadController {
     @Operation(summary = "Get CCMR sheet upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<CCMRSheetUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return ccmrSheetUploadRepository.findById(id)
-                .map(entity -> ResponseEntity.ok(ApiResponse.success(entity)))
+                .map(entity -> {
+                    accessScope.scopeDistrict(entity.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(entity));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "CCMR sheet upload not found")));
     }
@@ -93,6 +102,8 @@ public class CCMRSheetUploadController {
             @RequestParam Integer academicYearId,
             @RequestParam String calendarMonth,
             @RequestParam(required = false) String academyCode) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         var validationError = recordQueryService.validateListRequest(
                 districtId, academicYearId, calendarMonth, academyCode);
         if (validationError.isPresent()) {
@@ -117,6 +128,8 @@ public class CCMRSheetUploadController {
     @PostMapping(value = "/academy-stats", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<CCMRAcademyStatsItemDto>>> postAcademyStats(
             @Valid @RequestBody CCMRAcademyStatsRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = academyStatsService.validateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -137,6 +150,8 @@ public class CCMRSheetUploadController {
     @PostMapping(value = "/academy-grad-rate-by-month", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<CCMRAcademyMonthlyGradRateDto>>> postAcademyGradRateByMonth(
             @Valid @RequestBody CCMRAcademyMonthlyGradRateRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = academyStatsService.validateMonthlyGradRateRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -156,6 +171,8 @@ public class CCMRSheetUploadController {
     @PostMapping(value = "/monthly-rates", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<CCMRDistrictMonthRateDto>>> postDistrictMonthlyRates(
             @Valid @RequestBody CCMRDistrictMonthlyRatesRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         var validationError = academyStatsService.validateDistrictMonthlyRatesRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -182,6 +199,8 @@ public class CCMRSheetUploadController {
             @RequestParam("academicYearId") Integer academicYearId,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));
@@ -228,10 +247,13 @@ public class CCMRSheetUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        if (ccmrSheetUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = ccmrSheetUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "CCMR sheet upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             uploadService.deleteUploadAndAssociatedData(id);
         } catch (IllegalArgumentException e) {

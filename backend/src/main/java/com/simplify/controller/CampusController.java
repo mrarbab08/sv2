@@ -24,13 +24,16 @@ public class CampusController {
     private final CampusRepository campusRepository;
     private final DistrictRepository districtRepository;
     private final CampusCategoryRepository campusCategoryRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public CampusController(CampusRepository campusRepository,
                             DistrictRepository districtRepository,
-                            CampusCategoryRepository campusCategoryRepository) {
+                            CampusCategoryRepository campusCategoryRepository,
+                            com.simplify.service.security.AccessScopeService accessScope) {
         this.campusRepository = campusRepository;
         this.districtRepository = districtRepository;
         this.campusCategoryRepository = campusCategoryRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List campuses", description = "Get all campuses or filter by districtId, optionally active only.")
@@ -38,6 +41,7 @@ public class CampusController {
     public ResponseEntity<ApiResponse<List<Campus>>> list(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false, defaultValue = "false") boolean activeOnly) {
+        districtId = accessScope.scopeDistrict(districtId);
         List<Campus> list;
         if (districtId != null) {
             list = activeOnly
@@ -55,13 +59,18 @@ public class CampusController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Campus>> getById(@PathVariable Integer id) {
         return campusRepository.findById(id)
-                .map(c -> ResponseEntity.ok(ApiResponse.success(c)))
+                .map(c -> {
+                    accessScope.scopeDistrict(c.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(c));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "Campus not found")));
     }
 
     @Operation(summary = "Create campus")
     @PostMapping
     public ResponseEntity<ApiResponse<Campus>> create(@Valid @RequestBody CampusRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "District not found: " + request.getDistrictId()));
@@ -78,6 +87,9 @@ public class CampusController {
     @Operation(summary = "Update campus")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<Campus>> update(@PathVariable Integer id, @Valid @RequestBody CampusRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        campusRepository.findById(id).ifPresent(c -> accessScope.scopeDistrict(c.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "District not found: " + request.getDistrictId()));

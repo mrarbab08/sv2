@@ -27,14 +27,17 @@ public class DistrictQuarterController {
     private final DistrictQuarterRepository districtQuarterRepository;
     private final DistrictRepository districtRepository;
     private final AcademicYearRepository academicYearRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public DistrictQuarterController(
             DistrictQuarterRepository districtQuarterRepository,
             DistrictRepository districtRepository,
-            AcademicYearRepository academicYearRepository) {
+            AcademicYearRepository academicYearRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.districtQuarterRepository = districtQuarterRepository;
         this.districtRepository = districtRepository;
         this.academicYearRepository = academicYearRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -45,6 +48,7 @@ public class DistrictQuarterController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false, defaultValue = "false") boolean activeOnly) {
+        districtId = accessScope.scopeDistrict(districtId);
         List<DistrictQuarter> list;
         if (districtId != null && academicYearId != null) {
             list = activeOnly
@@ -77,13 +81,18 @@ public class DistrictQuarterController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<DistrictQuarter>> getById(@PathVariable Integer id) {
         return districtQuarterRepository.findById(id)
-                .map(q -> ResponseEntity.ok(ApiResponse.success(q)))
+                .map(q -> {
+                    accessScope.scopeDistrict(q.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(q));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "District quarter not found")));
     }
 
     @Operation(summary = "Create district quarter")
     @PostMapping
     public ResponseEntity<ApiResponse<DistrictQuarter>> create(@Valid @RequestBody DistrictQuarterRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         Optional<String> validationError = validateRequest(request, null);
         if (validationError.isPresent()) {
             HttpStatus status = validationError.get().contains("already exists")
@@ -105,6 +114,9 @@ public class DistrictQuarterController {
     public ResponseEntity<ApiResponse<DistrictQuarter>> update(
             @PathVariable Integer id,
             @Valid @RequestBody DistrictQuarterRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        districtQuarterRepository.findById(id).ifPresent(q -> accessScope.scopeDistrict(q.getDistrictId()));
         Optional<String> validationError = validateRequest(request, id);
         if (validationError.isPresent()) {
             HttpStatus status = validationError.get().contains("already exists")

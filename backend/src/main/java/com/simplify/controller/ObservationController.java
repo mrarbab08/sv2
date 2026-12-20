@@ -54,6 +54,8 @@ public class ObservationController {
     @GetMapping("/teachers")
     public ResponseEntity<ApiResponse<List<ObservationTeacherDto>>> teachers(
             @RequestParam Integer districtId) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         return ResponseEntity.ok(ApiResponse.success(observationService.listTeachers(districtId)));
     }
 
@@ -81,7 +83,10 @@ public class ObservationController {
     public ResponseEntity<ApiResponse<ObservationDto>> get(@PathVariable Integer id) {
         accessScope.requireNotTeacher();
         return observationService.get(id)
-                .map(o -> ResponseEntity.ok(ApiResponse.success(o)))
+                .map(o -> {
+                    accessScope.scopeDistrict(o.districtId());
+                    return ResponseEntity.ok(ApiResponse.success(o));
+                })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Observation not found: " + id)));
     }
@@ -90,6 +95,7 @@ public class ObservationController {
     @PostMapping
     public ResponseEntity<ApiResponse<ObservationDto>> create(@RequestBody ObservationRequest request) {
         accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         try {
             ObservationDto created = observationService.create(request);
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -104,6 +110,8 @@ public class ObservationController {
     public ResponseEntity<ApiResponse<ObservationDto>> update(@PathVariable Integer id,
                                                               @RequestBody ObservationRequest request) {
         accessScope.requireNotTeacher();
+        observationService.get(id).ifPresent(o -> accessScope.scopeDistrict(o.districtId()));
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         try {
             return ResponseEntity.ok(ApiResponse.success("Observation updated", observationService.update(id, request)));
         } catch (IllegalArgumentException e) {
@@ -117,6 +125,7 @@ public class ObservationController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
         accessScope.requireNotTeacher();
+        observationService.get(id).ifPresent(o -> accessScope.scopeDistrict(o.districtId()));
         try {
             observationService.delete(id);
             return ResponseEntity.ok(ApiResponse.success("Observation deleted", null));
@@ -136,6 +145,8 @@ public class ObservationController {
             @RequestParam(required = false) Integer campusId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         return ResponseEntity.ok(ApiResponse.success(
                 analyticsService.summary(districtId, academicYearId, quarterCode, campusId, from, to)));
     }
@@ -147,6 +158,8 @@ public class ObservationController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false) String quarterCode) {
+        districtId = accessScope.scopeDistrict(districtId);
+        accessScope.requireTeacherSelf(teacherId);
         return ResponseEntity.ok(ApiResponse.success(
                 analyticsService.teacher(teacherId, districtId, academicYearId, quarterCode)));
     }

@@ -41,18 +41,21 @@ public class IndividualAttendanceUploadController {
     private final IndividualAttendanceRecordQueryService recordQueryService;
     private final UploadListingService uploadListingService;
     private final IndividualAttendanceUploadRepository individualAttendanceUploadRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public IndividualAttendanceUploadController(
             IndividualAttendanceUploadService uploadService,
             IndividualAttendanceStatsService statsService,
             IndividualAttendanceRecordQueryService recordQueryService,
             UploadListingService uploadListingService,
-            IndividualAttendanceUploadRepository individualAttendanceUploadRepository) {
+            IndividualAttendanceUploadRepository individualAttendanceUploadRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.uploadService = uploadService;
         this.statsService = statsService;
         this.recordQueryService = recordQueryService;
         this.uploadListingService = uploadListingService;
         this.individualAttendanceUploadRepository = individualAttendanceUploadRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -64,6 +67,8 @@ public class IndividualAttendanceUploadController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false) String quarterCode) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         List<IndividualAttendanceUpload> list =
                 uploadListingService.listIndividualAttendanceUploads(districtId, academicYearId, quarterCode);
         return ResponseEntity.ok(ApiResponse.success(list));
@@ -72,8 +77,12 @@ public class IndividualAttendanceUploadController {
     @Operation(summary = "Get individual attendance upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<IndividualAttendanceUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return individualAttendanceUploadRepository.findById(id)
-                .map(entity -> ResponseEntity.ok(ApiResponse.success(entity)))
+                .map(entity -> {
+                    accessScope.scopeDistrict(entity.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(entity));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Individual attendance upload not found")));
     }
@@ -97,6 +106,8 @@ public class IndividualAttendanceUploadController {
             @RequestParam(required = false) String campusCode,
             @RequestParam(required = false) BigDecimal piaMin,
             @RequestParam(required = false) BigDecimal piaMax) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         var err = recordQueryService.validateListRequest(
                 districtId, academicYearId, quarterCode, campusCode, piaMin, piaMax);
         if (err.isPresent()) {
@@ -121,7 +132,8 @@ public class IndividualAttendanceUploadController {
     public ResponseEntity<ApiResponse<IndividualStudentAttendanceStatsDto>> postStudentStats(
             @Valid @RequestBody IndividualStudentAttendanceStatsRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         Integer campusId = request.getCampusId();
         var err = statsService.validateStudentStatsRequest(
@@ -149,7 +161,8 @@ public class IndividualAttendanceUploadController {
     public ResponseEntity<ApiResponse<List<IndividualCampusAttendanceStatsDto>>> postStudentStatsByCampus(
             @Valid @RequestBody IndividualStudentAttendanceStatsRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         Integer campusId = request.getCampusId();
         var err = statsService.validateStudentStatsRequest(
@@ -184,6 +197,8 @@ public class IndividualAttendanceUploadController {
             @RequestParam("quarterCode") String quarterCode,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));
@@ -228,10 +243,13 @@ public class IndividualAttendanceUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        if (individualAttendanceUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = individualAttendanceUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "Individual attendance upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             uploadService.deleteUploadAndAssociatedData(id);
         } catch (IllegalArgumentException e) {

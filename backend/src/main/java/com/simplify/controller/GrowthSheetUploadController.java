@@ -61,8 +61,12 @@ public class GrowthSheetUploadController {
     @Operation(summary = "Get growth sheet upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<GrowthSheetUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return growthSheetUploadRepository.findById(id)
-                .map(entity -> ResponseEntity.ok(ApiResponse.success(entity)))
+                .map(entity -> {
+                    accessScope.scopeDistrict(entity.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(entity));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Growth sheet upload not found")));
     }
@@ -132,10 +136,13 @@ public class GrowthSheetUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        if (growthSheetUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = growthSheetUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "Growth sheet upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             uploadService.deleteUploadAndAssociatedData(id);
         } catch (IllegalStateException e) {
@@ -149,8 +156,12 @@ public class GrowthSheetUploadController {
     @Operation(summary = "Get growth upload status", description = "Poll until status is Completed or Failed.")
     @GetMapping("/upload/{uploadId}")
     public ResponseEntity<ApiResponse<GrowthSheetUploadResponse>> getUploadStatus(@PathVariable Integer uploadId) {
+        accessScope.requireNotTeacher();
         return uploadService.getUploadStatus(uploadId)
-                .map(response -> ResponseEntity.ok(ApiResponse.success(response)))
+                .map(response -> {
+                    accessScope.scopeDistrict(response.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(response));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Growth sheet upload not found: " + uploadId)));
     }

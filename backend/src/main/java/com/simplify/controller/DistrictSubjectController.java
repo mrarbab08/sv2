@@ -27,9 +27,12 @@ import java.util.Map;
 public class DistrictSubjectController {
 
     private final DistrictSubjectService districtSubjectService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public DistrictSubjectController(DistrictSubjectService districtSubjectService) {
+    public DistrictSubjectController(DistrictSubjectService districtSubjectService,
+                                     com.simplify.service.security.AccessScopeService accessScope) {
         this.districtSubjectService = districtSubjectService;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -43,6 +46,7 @@ public class DistrictSubjectController {
     public ResponseEntity<ApiResponse<List<DistrictSubjectItemDto>>> list(
             @RequestParam Integer districtId,
             @RequestParam(required = false, defaultValue = "false") boolean activeOnly) {
+        districtId = accessScope.scopeDistrict(districtId);
         List<DistrictSubjectItemDto> items = districtSubjectService.listForDistrict(districtId, activeOnly);
         if (items == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -61,6 +65,8 @@ public class DistrictSubjectController {
     @PutMapping("/sync")
     public ResponseEntity<?> sync(
             @Valid @RequestBody DistrictSubjectSyncRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         try {
             DistrictSubjectSyncResultDto result = districtSubjectService.sync(request);
             return ResponseEntity.ok(ApiResponse.success("District subjects synced", result));

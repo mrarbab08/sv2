@@ -35,15 +35,18 @@ public class RawscoresUploadController {
     private final DistrictRepository districtRepository;
     private final AcademicYearRepository academicYearRepository;
     private final RawscoresImportService rawscoresImportService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public RawscoresUploadController(RawscoresUploadRepository rawscoresUploadRepository,
                                      DistrictRepository districtRepository,
                                      AcademicYearRepository academicYearRepository,
-                                     RawscoresImportService rawscoresImportService) {
+                                     RawscoresImportService rawscoresImportService,
+                                     com.simplify.service.security.AccessScopeService accessScope) {
         this.rawscoresUploadRepository = rawscoresUploadRepository;
         this.districtRepository = districtRepository;
         this.academicYearRepository = academicYearRepository;
         this.rawscoresImportService = rawscoresImportService;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "Import rawscores sheet", description = "Upload CSV or .xlsx; replaces prior Rawscores for this district + academic year. Rows require Subject, Grade, Test Lang matching dbo.Subjects / dbo.Grades.")
@@ -54,6 +57,8 @@ public class RawscoresUploadController {
             @RequestParam("academicYearId") Integer academicYearId,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));
@@ -82,6 +87,8 @@ public class RawscoresUploadController {
     public ResponseEntity<ApiResponse<List<RawscoresUpload>>> list(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         List<RawscoresUpload> list;
         if (districtId != null && academicYearId != null) {
             list = rawscoresUploadRepository.findByDistrictIdAndAcademicYearIdOrderByUploadedAtDesc(districtId, academicYearId);
@@ -98,14 +105,20 @@ public class RawscoresUploadController {
     @Operation(summary = "Get rawscores upload by id")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<RawscoresUpload>> getById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return rawscoresUploadRepository.findById(id)
-                .map(u -> ResponseEntity.ok(ApiResponse.success(u)))
+                .map(u -> {
+                    accessScope.scopeDistrict(u.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(u));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "Rawscores upload not found")));
     }
 
     @Operation(summary = "Create rawscores upload (metadata only)", description = "Does not parse a file; use POST .../upload to import rows.")
     @PostMapping
     public ResponseEntity<ApiResponse<RawscoresUpload>> create(@Valid @RequestBody RawscoresUploadRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "District not found: " + request.getDistrictId()));
@@ -133,6 +146,12 @@ public class RawscoresUploadController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<RawscoresUpload>> update(
             @PathVariable Integer id, @Valid @RequestBody RawscoresUploadRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        var existingUpload = rawscoresUploadRepository.findById(id).orElse(null);
+        if (existingUpload != null) {
+            accessScope.scopeDistrict(existingUpload.getDistrictId());
+        }
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "District not found: " + request.getDistrictId()));
@@ -165,9 +184,12 @@ public class RawscoresUploadController {
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
-        if (rawscoresUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = rawscoresUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "Rawscores upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             rawscoresImportService.deleteUploadAndRows(id);
         } catch (DataIntegrityViolationException e) {

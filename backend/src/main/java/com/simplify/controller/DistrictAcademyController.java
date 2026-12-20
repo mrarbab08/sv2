@@ -22,11 +22,14 @@ public class DistrictAcademyController {
 
     private final DistrictAcademyRepository districtAcademyRepository;
     private final DistrictRepository districtRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public DistrictAcademyController(DistrictAcademyRepository districtAcademyRepository,
-                                     DistrictRepository districtRepository) {
+                                     DistrictRepository districtRepository,
+                                     com.simplify.service.security.AccessScopeService accessScope) {
         this.districtAcademyRepository = districtAcademyRepository;
         this.districtRepository = districtRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(summary = "List district academies", description = "Get all academies or filter by districtId, optionally active only.")
@@ -34,6 +37,7 @@ public class DistrictAcademyController {
     public ResponseEntity<ApiResponse<List<DistrictAcademy>>> list(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false, defaultValue = "false") boolean activeOnly) {
+        districtId = accessScope.scopeDistrict(districtId);
         List<DistrictAcademy> list;
         if (districtId != null) {
             list = activeOnly
@@ -49,13 +53,18 @@ public class DistrictAcademyController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<DistrictAcademy>> getById(@PathVariable Integer id) {
         return districtAcademyRepository.findById(id)
-                .map(a -> ResponseEntity.ok(ApiResponse.success(a)))
+                .map(a -> {
+                    accessScope.scopeDistrict(a.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(a));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(404, "District academy not found")));
     }
 
     @Operation(summary = "Create district academy")
     @PostMapping
     public ResponseEntity<ApiResponse<DistrictAcademy>> create(@Valid @RequestBody DistrictAcademyRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "District not found: " + request.getDistrictId()));
@@ -74,6 +83,9 @@ public class DistrictAcademyController {
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<DistrictAcademy>> update(@PathVariable Integer id,
                                                                  @Valid @RequestBody DistrictAcademyRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        districtAcademyRepository.findById(id).ifPresent(a -> accessScope.scopeDistrict(a.getDistrictId()));
         if (districtRepository.findById(request.getDistrictId()).isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(400, "District not found: " + request.getDistrictId()));

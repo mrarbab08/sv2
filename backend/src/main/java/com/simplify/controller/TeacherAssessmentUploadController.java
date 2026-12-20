@@ -70,8 +70,12 @@ public class TeacherAssessmentUploadController {
     @Operation(summary = "Get teacher assessment upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<TeacherAssessmentUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return teacherAssessmentUploadRepository.findById(id)
-                .map(entity -> ResponseEntity.ok(ApiResponse.success(entity)))
+                .map(entity -> {
+                    accessScope.scopeDistrict(entity.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(entity));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Teacher assessment upload not found")));
     }
@@ -208,10 +212,13 @@ public class TeacherAssessmentUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        if (teacherAssessmentUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = teacherAssessmentUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "Teacher assessment upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             uploadService.deleteUploadAndAssociatedData(id);
         } catch (IllegalArgumentException e) {

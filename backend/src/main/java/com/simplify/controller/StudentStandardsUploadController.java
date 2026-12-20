@@ -36,16 +36,19 @@ public class StudentStandardsUploadController {
     private final StudentStandardsStatsService statsService;
     private final UploadListingService uploadListingService;
     private final StudentStandardsUploadRepository studentStandardsUploadRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public StudentStandardsUploadController(
             StudentStandardsUploadService uploadService,
             StudentStandardsStatsService statsService,
             UploadListingService uploadListingService,
-            StudentStandardsUploadRepository studentStandardsUploadRepository) {
+            StudentStandardsUploadRepository studentStandardsUploadRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.uploadService = uploadService;
         this.statsService = statsService;
         this.uploadListingService = uploadListingService;
         this.studentStandardsUploadRepository = studentStandardsUploadRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -57,6 +60,8 @@ public class StudentStandardsUploadController {
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId,
             @RequestParam(required = false) String quarterCode) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         List<StudentStandardsUpload> list =
                 uploadListingService.listStudentStandardsUploads(districtId, academicYearId, quarterCode);
         return ResponseEntity.ok(ApiResponse.success(list));
@@ -65,8 +70,12 @@ public class StudentStandardsUploadController {
     @Operation(summary = "Get student standards upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<StudentStandardsUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return studentStandardsUploadRepository.findById(id)
-                .map(entity -> ResponseEntity.ok(ApiResponse.success(entity)))
+                .map(entity -> {
+                    accessScope.scopeDistrict(entity.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(entity));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Student standards upload not found")));
     }
@@ -86,6 +95,15 @@ public class StudentStandardsUploadController {
     @PostMapping(value = "/standard-averages", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<StudentStandardsAverageItemDto>>> postStandardAverages(
             @Valid @RequestBody StudentStandardsAverageRequest request) {
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        var scope = accessScope.current();
+        if (scope.isTeacher()) {
+            request.setTeacherId(scope.teacherId());
+            if (request.getTeacherId() == null) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403,
+                        "Your teacher account is not linked to a teacher record."));
+            }
+        }
         var validationError = statsService.validateAverageRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -107,6 +125,15 @@ public class StudentStandardsUploadController {
     @PostMapping(value = "/student-scores", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<StudentStandardsStudentScoreDto>>> postStudentScores(
             @Valid @RequestBody StudentStandardsStudentScoresRequest request) {
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
+        var scope = accessScope.current();
+        if (scope.isTeacher()) {
+            request.setTeacherId(scope.teacherId());
+            if (request.getTeacherId() == null) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403,
+                        "Your teacher account is not linked to a teacher record."));
+            }
+        }
         var validationError = statsService.validateStudentScoresRequest(request);
         if (validationError.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, validationError.get()));
@@ -139,6 +166,8 @@ public class StudentStandardsUploadController {
             @RequestParam("quarterCode") String quarterCode,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));
@@ -186,10 +215,13 @@ public class StudentStandardsUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        if (studentStandardsUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = studentStandardsUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "Student standards upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             uploadService.deleteUploadAndAssociatedData(id);
         } catch (IllegalArgumentException e) {

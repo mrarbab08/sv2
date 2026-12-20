@@ -49,16 +49,19 @@ public class CampusAttendanceUploadController {
     private final CampusAttendanceStatsService statsService;
     private final UploadListingService uploadListingService;
     private final CampusAttendanceUploadRepository campusAttendanceUploadRepository;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
     public CampusAttendanceUploadController(
             CampusAttendanceImportService importService,
             CampusAttendanceStatsService statsService,
             UploadListingService uploadListingService,
-            CampusAttendanceUploadRepository campusAttendanceUploadRepository) {
+            CampusAttendanceUploadRepository campusAttendanceUploadRepository,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.importService = importService;
         this.statsService = statsService;
         this.uploadListingService = uploadListingService;
         this.campusAttendanceUploadRepository = campusAttendanceUploadRepository;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -69,6 +72,8 @@ public class CampusAttendanceUploadController {
     public ResponseEntity<ApiResponse<List<CampusAttendanceUpload>>> listUploads(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         List<CampusAttendanceUpload> list =
                 uploadListingService.listCampusAttendanceUploads(districtId, academicYearId);
         return ResponseEntity.ok(ApiResponse.success(list));
@@ -77,8 +82,12 @@ public class CampusAttendanceUploadController {
     @Operation(summary = "Get campus attendance upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<CampusAttendanceUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireNotTeacher();
         return campusAttendanceUploadRepository.findById(id)
-                .map(entity -> ResponseEntity.ok(ApiResponse.success(entity)))
+                .map(entity -> {
+                    accessScope.scopeDistrict(entity.getDistrictId());
+                    return ResponseEntity.ok(ApiResponse.success(entity));
+                })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(ApiResponse.error(404, "Campus attendance upload not found")));
     }
@@ -97,6 +106,8 @@ public class CampusAttendanceUploadController {
             @RequestParam Integer districtId,
             @RequestParam Integer academicYearId,
             @RequestParam String campusCode) {
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         var err = statsService.validateDailyRecordsRequest(districtId, academicYearId, campusCode);
         if (err.isPresent()) {
             return ResponseEntity.badRequest().body(ApiResponse.error(400, err.get()));
@@ -119,7 +130,8 @@ public class CampusAttendanceUploadController {
     public ResponseEntity<ApiResponse<List<MonthlyAttendanceStatDto>>> postMonthlyStats(
             @Valid @RequestBody MonthlyAttendanceStatsRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         Integer campusId = request.getCampusId();
         var err = statsService.validateMonthlyStatsRequest(districtId, academicYearId, campusId);
@@ -144,7 +156,8 @@ public class CampusAttendanceUploadController {
     public ResponseEntity<ApiResponse<DistrictAttendanceSummaryDto>> postDistrictAttendanceSummary(
             @Valid @RequestBody MonthlyAttendanceStatsRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         Integer campusId = request.getCampusId();
         var err = statsService.validateMonthlyStatsRequest(districtId, academicYearId, campusId);
@@ -169,7 +182,8 @@ public class CampusAttendanceUploadController {
     public ResponseEntity<ApiResponse<List<CampusWiseAttendanceStatDto>>> postCampusWiseStats(
             @Valid @RequestBody MonthlyAttendanceStatsRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         Integer campusId = request.getCampusId();
         var err = statsService.validateMonthlyStatsRequest(districtId, academicYearId, campusId);
@@ -196,7 +210,8 @@ public class CampusAttendanceUploadController {
     public ResponseEntity<ApiResponse<Map<String, List<Double>>>> postCampusCategoryMonthlyAda(
             @Valid @RequestBody MonthlyAttendanceStatsRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         Integer campusId = request.getCampusId();
         var err = statsService.validateMonthlyStatsRequest(districtId, academicYearId, campusId);
@@ -224,7 +239,8 @@ public class CampusAttendanceUploadController {
     public ResponseEntity<ApiResponse<List<LowestAdaCampusSnapshotDto>>> postLowestAdaThreeDays(
             @Valid @RequestBody LowestAdaThreeDaysRequest request) {
 
-        Integer districtId = request.getDistrictId();
+        accessScope.requireNotTeacher();
+        Integer districtId = accessScope.scopeDistrict(request.getDistrictId());
         Integer academicYearId = request.getAcademicYearId();
         var err = statsService.validateLowestAdaThreeDaysRequest(
                 districtId, academicYearId, request.getMonth(), request.getCampusCode());
@@ -256,6 +272,8 @@ public class CampusAttendanceUploadController {
             @RequestParam(value = "estimatedDollarsPerStudent", defaultValue = "55.00") BigDecimal estimatedDollarsPerStudent,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireNotTeacher();
+        districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(ApiResponse.error(400, "File is required and must not be empty"));
@@ -295,10 +313,13 @@ public class CampusAttendanceUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
-        if (campusAttendanceUploadRepository.findById(id).isEmpty()) {
+        accessScope.requireNotTeacher();
+        var upload = campusAttendanceUploadRepository.findById(id).orElse(null);
+        if (upload == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(ApiResponse.error(404, "Campus attendance upload not found"));
         }
+        accessScope.scopeDistrict(upload.getDistrictId());
         try {
             importService.deleteUploadAndAssociatedData(id);
         } catch (IllegalArgumentException e) {

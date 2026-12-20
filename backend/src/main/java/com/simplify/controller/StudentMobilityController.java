@@ -20,9 +20,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class StudentMobilityController {
 
     private final StudentMobilityService studentMobilityService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public StudentMobilityController(StudentMobilityService studentMobilityService) {
+    public StudentMobilityController(StudentMobilityService studentMobilityService,
+                                     com.simplify.service.security.AccessScopeService accessScope) {
         this.studentMobilityService = studentMobilityService;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -38,6 +41,8 @@ public class StudentMobilityController {
     @PostMapping("/quarter-comparison")
     public ResponseEntity<ApiResponse<StudentQuarterMobilityResponse>> quarterComparison(
             @Valid @RequestBody StudentQuarterMobilityRequest request) {
+        accessScope.requireNotTeacher();
+        request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         try {
             return ResponseEntity.ok(ApiResponse.success(
                     studentMobilityService.compareToPreviousQuarter(request)));
