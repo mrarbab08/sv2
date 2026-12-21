@@ -20,6 +20,7 @@ import com.simplify.repository.TeacherRepository;
 import com.simplify.repository.UserRepository;
 import com.simplify.repository.UserRoleAssignmentRepository;
 import com.simplify.service.security.PasswordPolicy;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -241,7 +242,10 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public Optional<UserItemDto> getUserById(Integer userId) {
-        return userRepository.findByIdWithRoleAssignments(userId).map(UserService::toItemDto);
+        return userRepository.findByIdWithRoleAssignments(userId).map(user -> {
+            requireManageableTarget(user);
+            return toItemDto(user);
+        });
     }
 
     public Optional<String> validateCreateRequest(UserRequest request) {
@@ -267,6 +271,7 @@ public class UserService {
 
     @Transactional
     public UserItemDto createUser(UserRequest request) {
+        requireManageableAssignments(request.getRoleAssignments());
         String email = normalizeEmail(request.getEmail());
         User user = new User();
         user.setEmail(email);
@@ -288,6 +293,8 @@ public class UserService {
     @Transactional
     public Optional<UserItemDto> updateUser(Integer userId, UserRequest request) {
         return userRepository.findByIdWithRoleAssignments(userId).map(existing -> {
+            requireManageableTarget(existing);
+            requireManageableAssignments(request.getRoleAssignments());
             String email = normalizeEmail(request.getEmail());
             existing.setEmail(email);
             if (request.getPassword() != null && !request.getPassword().isBlank()) {
@@ -353,6 +360,74 @@ public class UserService {
                     return true;
                 })
                 .orElse(false);
+    }
+
+    private boolean isSuperAdminActor() {
+        return currentUserService.getCurrentActiveRoleName()
+                .map(ROLE_SUPER_ADMIN::equals)
+                .orElse(false);
+    }
+
+    private Integer actorDistrictId() {
+        return districtIdFromJwt(currentUserService.getCurrentJwtDetails());
+    }
+
+    /**
+     * A non-SuperAdmin actor (District Admin with Users access) may only assign
+     * Principal or Teacher inside their own district. SuperAdmin is unrestricted.
+     */
+    private void requireManageableAssignment(Role role, Integer districtId) {
+        if (isSuperAdminActor()) {
+            return;
+        }
+        String roleName = role.getRoleName() == null ? "" : role.getRoleName().trim();
+        if (!ROLE_PRINCIPAL.equals(roleName) && !ROLE_TEACHER.equals(roleName)) {
+            throw new AccessDeniedException("You cannot assign the " + roleName + " role.");
+        }
+        Integer actorDistrictId = actorDistrictId();
+        if (actorDistrictId == null) {
+            throw new AccessDeniedException("You are not authorized to manage users.");
+        }
+        if (districtId == null || !actorDistrictId.equals(districtId)) {
+            throw new AccessDeniedException("You can only manage users in your own district.");
+        }
+    }
+
+    private void requireManageableAssignments(List<UserRoleAssignmentRequest> assignments) {
+        if (assignments == null) {
+            return;
+        }
+        for (UserRoleAssignmentRequest assignment : assignments) {
+            if (assignment.getRoleId() == null) {
+                continue;
+            }
+            roleRepository.findById(assignment.getRoleId()).ifPresent(role ->
+                    requireManageableAssignment(role, assignment.getDistrictId()));
+        }
+    }
+
+    /**
+     * A non-SuperAdmin actor may only view or edit users whose assignments all live
+     * in their own district, and may never touch a District Admin or SuperAdmin
+     * account (this also blocks resetting their password).
+     */
+    private void requireManageableTarget(User user) {
+        if (isSuperAdminActor()) {
+            return;
+        }
+        Integer actorDistrictId = actorDistrictId();
+        if (actorDistrictId == null) {
+            throw new AccessDeniedException("You are not authorized to manage users.");
+        }
+        for (UserRoleAssignment assignment : user.getRoleAssignments()) {
+            String roleName = assignment.getRole() == null ? "" : assignment.getRole().getRoleName();
+            if (ROLE_SUPER_ADMIN.equals(roleName) || ROLE_DISTRICT_ADMIN.equals(roleName)) {
+                throw new AccessDeniedException("You cannot manage a " + roleName + " account.");
+            }
+            if (!actorDistrictId.equals(assignment.getDistrictId())) {
+                throw new AccessDeniedException("You can only manage users in your own district.");
+            }
+        }
     }
 
     private Optional<String> validateRequest(UserRequest request, Integer excludeUserId) {

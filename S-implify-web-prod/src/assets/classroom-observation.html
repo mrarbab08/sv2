@@ -486,7 +486,7 @@ let TEACHERS = [];
    never trusted: only these exact origins are accepted, otherwise the page uses
    its own origin (or localhost:8080 in Angular dev). The bearer token is only ever
    sent to the resulting API base. */
-const CO_ALLOWED_API_ORIGINS = ['https://api.s-implify.tech'];
+const CO_ALLOWED_API_ORIGINS = ['https://api.s-implify.tech', 'https://sv2-api.nataxdigital.online'];
 const coApiBase = (() => {
   const fallback = location.port === '4200' ? 'http://localhost:8080/api' : location.origin + '/api';
   const fromHost = new URLSearchParams(location.search).get('api');
