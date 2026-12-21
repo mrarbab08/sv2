@@ -47,6 +47,9 @@ public class UserRoleAssignment {
     @Column(name = "ClassroomObservationAccess", nullable = false)
     private Boolean classroomObservationAccess = true;
 
+    @Column(name = "UsersAccess", nullable = false)
+    private Boolean usersAccess = true;
+
     @Column(name = "CreatedAt", nullable = false)
     @JdbcTypeCode(SqlTypes.TIMESTAMP)
     private Instant createdAt;
@@ -159,6 +162,14 @@ public class UserRoleAssignment {
 
     public void setClassroomObservationAccess(Boolean classroomObservationAccess) {
         this.classroomObservationAccess = classroomObservationAccess;
+    }
+
+    public Boolean getUsersAccess() {
+        return usersAccess;
+    }
+
+    public void setUsersAccess(Boolean usersAccess) {
+        this.usersAccess = usersAccess;
     }
 
     public Instant getCreatedAt() {

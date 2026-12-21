@@ -119,7 +119,7 @@
                         <span>{{ authService.canAccessTtess() ? 'T-TESS & STUDENTS' : 'STUDENTS' }}</span>
                     </h2>
 
-                    @if (!authService.isTeacherRole() && authService.canAccessTtess()) {
+                    @if (authService.canAccessTtess()) {
                     <li class="nav-item">
                         <a routerLink="/t-tess" class="group nav-link" routerLinkActive="active"
                             (click)="toggleMobileMenu()">
@@ -203,7 +203,7 @@
                         <span>USER & SETUPS</span>
                     </h2>
 
-                    @if (authService.isSuperAdminRole()) {
+                    @if (authService.canAccessUsers()) {
                     <li class="nav-item">
                         <a routerLink="/users/list" class="group nav-link" routerLinkActive="active"
                             (click)="toggleMobileMenu()">

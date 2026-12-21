@@ -9,17 +9,19 @@ import {
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Router } from '@angular/router';
+import { SKIP_ERROR_REDIRECT } from './http-context-tokens';
 
 /**
  * ErrorInterceptor — CoreModule interceptor.
  * Handles global HTTP error responses:
  *  - 401: Redirects to login (unauthorized / token expired)
- *  - 403: Redirects to unauthorized page
+ *  - 403: Redirects to unauthorized page, unless the request opts out
+ *         (SKIP_ERROR_REDIRECT) because its caller handles the error locally
  *  - 500: Logs server error
  */
 @Injectable()
 export class ErrorInterceptor implements HttpInterceptor {
-    constructor(private router: Router) { }
+    constructor(private router: Router) {}
 
     intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
         return next.handle(request).pipe(
@@ -34,7 +36,9 @@ export class ErrorInterceptor implements HttpInterceptor {
                     this.router.navigate(['/auth/login']);
                     errorMessage = 'Session expired. Please login again.';
                 } else if (error.status === 403) {
-                    this.router.navigate(['/pages/error403']);
+                    if (!request.context.get(SKIP_ERROR_REDIRECT)) {
+                        this.router.navigate(['/pages/error403']);
+                    }
                     errorMessage = 'You do not have permission to perform this action.';
                 } else if (error.status === 500) {
                     errorMessage = 'Internal server error. Please try again later.';

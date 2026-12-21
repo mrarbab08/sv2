@@ -272,6 +272,7 @@ export class UserListComponent implements OnInit {
         this.syncRoleDescriptionFields();
         this.syncRoleTtessAccessFields();
         this.syncRoleClassroomObservationAccessFields();
+        this.syncRoleUsersAccessFields();
         this.onRoleChange();
     }
 
@@ -280,16 +281,35 @@ export class UserListComponent implements OnInit {
     }
 
     isTtessAccessRoleId(roleId: number): boolean {
-        return roleId === ROLE_IDS.Principal || roleId === ROLE_IDS.DistrictAdmin;
+        return (
+            roleId === ROLE_IDS.Principal ||
+            roleId === ROLE_IDS.Teacher ||
+            roleId === ROLE_IDS.DistrictAdmin
+        );
     }
 
-    /** Classroom Observation is a Principal-only feature flag. */
+    /** Classroom Observation applies to Principal, Teacher and District Admin cards. */
     isClassroomObservationAccessRoleId(roleId: number): boolean {
-        return roleId === ROLE_IDS.Principal;
+        return (
+            roleId === ROLE_IDS.Principal ||
+            roleId === ROLE_IDS.Teacher ||
+            roleId === ROLE_IDS.DistrictAdmin
+        );
+    }
+
+    /** Users List is a District Admin feature. */
+    isUsersAccessRoleId(roleId: number): boolean {
+        return roleId === ROLE_IDS.DistrictAdmin;
+    }
+
+    private defaultTtessAccessFor(roleId: number): boolean {
+        // T-TESS keeps its current create default for Principal/DistrictAdmin (on).
+        // Teacher had no T-TESS access before, so a new Teacher starts off.
+        return roleId !== ROLE_IDS.Teacher;
     }
 
     roleTtessAccessFor(roleId: number): boolean {
-        return this.addForm.roleTtessAccess[roleId] ?? true;
+        return this.addForm.roleTtessAccess[roleId] ?? this.defaultTtessAccessFor(roleId);
     }
 
     setRoleTtessAccess(roleId: number, enabled: boolean): void {
@@ -313,6 +333,22 @@ export class UserListComponent implements OnInit {
             return;
         }
         this.addForm.roleClassroomObservationAccess[roleId] = enabled;
+    }
+
+    roleUsersAccessFor(roleId: number): boolean {
+        const saved = this.addForm.roleUsersAccess[roleId];
+        if (saved != null) {
+            return saved;
+        }
+        const fromUser = this.editingUser?.roleAssignments?.find((a) => a.roleId === roleId);
+        return fromUser ? fromUser.usersAccess !== false : false;
+    }
+
+    setRoleUsersAccess(roleId: number, enabled: boolean): void {
+        if (this.isFormReadonly) {
+            return;
+        }
+        this.addForm.roleUsersAccess[roleId] = enabled;
     }
 
     roleDescriptionFor(roleId: number): string {
@@ -566,6 +602,9 @@ export class UserListComponent implements OnInit {
             if (this.isClassroomObservationAccessRoleId(role.roleId)) {
                 assignment.classroomObservationAccess = this.roleClassroomObservationAccessFor(role.roleId);
             }
+            if (this.isUsersAccessRoleId(role.roleId)) {
+                assignment.usersAccess = this.roleUsersAccessFor(role.roleId);
+            }
             builtAssignments.push(assignment);
         }
 
@@ -735,6 +774,7 @@ export class UserListComponent implements OnInit {
         const roleDescriptions: Record<number, string> = {};
         const roleTtessAccess: Record<number, boolean> = {};
         const roleClassroomObservationAccess: Record<number, boolean> = {};
+        const roleUsersAccess: Record<number, boolean> = {};
         for (const item of activeAssignments) {
             roleDescriptions[item.roleId] = item.roleDescription?.trim() ?? '';
             if (this.isTtessAccessRoleId(item.roleId)) {
@@ -742,6 +782,9 @@ export class UserListComponent implements OnInit {
             }
             if (this.isClassroomObservationAccessRoleId(item.roleId)) {
                 roleClassroomObservationAccess[item.roleId] = item.classroomObservationAccess !== false;
+            }
+            if (this.isUsersAccessRoleId(item.roleId)) {
+                roleUsersAccess[item.roleId] = item.usersAccess !== false;
             }
         }
         const localPart = user.email?.split('@')[0] ?? '';
@@ -754,6 +797,7 @@ export class UserListComponent implements OnInit {
             roleDescriptions,
             roleTtessAccess,
             roleClassroomObservationAccess,
+            roleUsersAccess,
             firstName: user.firstName?.trim() ?? '',
             lastName: user.lastName?.trim() ?? '',
             userName: user.displayName?.trim() || localPart,
@@ -772,7 +816,8 @@ export class UserListComponent implements OnInit {
                 continue;
             }
             const fromUser = this.editingUser?.roleAssignments?.find((a) => a.roleId === roleId);
-            this.addForm.roleTtessAccess[roleId] = fromUser?.ttessAccess !== false;
+            this.addForm.roleTtessAccess[roleId] =
+                fromUser != null ? fromUser.ttessAccess !== false : this.defaultTtessAccessFor(roleId);
         }
         for (const roleId of Object.keys(this.addForm.roleTtessAccess).map(Number)) {
             if (!this.addForm.roleIds.includes(roleId)) {
@@ -796,6 +841,25 @@ export class UserListComponent implements OnInit {
         for (const roleId of Object.keys(this.addForm.roleClassroomObservationAccess).map(Number)) {
             if (!this.addForm.roleIds.includes(roleId)) {
                 delete this.addForm.roleClassroomObservationAccess[roleId];
+            }
+        }
+    }
+
+    private syncRoleUsersAccessFields(): void {
+        for (const roleId of this.addForm.roleIds) {
+            if (!this.isUsersAccessRoleId(roleId)) {
+                continue;
+            }
+            if (this.addForm.roleUsersAccess[roleId] != null) {
+                continue;
+            }
+            const fromUser = this.editingUser?.roleAssignments?.find((a) => a.roleId === roleId);
+            this.addForm.roleUsersAccess[roleId] =
+                fromUser != null ? fromUser.usersAccess !== false : false;
+        }
+        for (const roleId of Object.keys(this.addForm.roleUsersAccess).map(Number)) {
+            if (!this.addForm.roleIds.includes(roleId)) {
+                delete this.addForm.roleUsersAccess[roleId];
             }
         }
     }
@@ -984,6 +1048,7 @@ export class UserListComponent implements OnInit {
             roleDescriptions: {} as Record<number, string>,
             roleTtessAccess: {} as Record<number, boolean>,
             roleClassroomObservationAccess: {} as Record<number, boolean>,
+            roleUsersAccess: {} as Record<number, boolean>,
             firstName: '',
             lastName: '',
             userName: '',

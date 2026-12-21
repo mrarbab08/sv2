@@ -20,6 +20,7 @@ import com.simplify.repository.TeacherRepository;
 import com.simplify.repository.UserRepository;
 import com.simplify.repository.UserRoleAssignmentRepository;
 import com.simplify.service.user.CurrentUserService;
+import com.simplify.service.security.AccessScopeService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,7 +53,8 @@ class ClassroomObservationViewerTest {
                 mock(ObservationUploadRepository.class),
                 mock(ObservationTeacherProfileRepository.class),
                 mock(ObservationTeacherAliasRepository.class),
-                currentUserService);
+                currentUserService,
+                mock(AccessScopeService.class));
     }
 
     private static CurrentUserService userWithRole(String roleName, Integer districtId) {

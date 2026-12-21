@@ -162,7 +162,10 @@ export class HeaderComponent implements OnInit {
                     this.mobilityLoading = true;
                     this.cdr.markForCheck();
                     return this.mobilityApi
-                        .postQuarterComparison({ districtId, academicYearId, quarterCode })
+                        .postQuarterComparison(
+                            { districtId, academicYearId, quarterCode },
+                            { skipErrorRedirect: true },
+                        )
                         .pipe(catchError(() => of(null)));
                 }),
                 takeUntilDestroyed(this.destroyRef),

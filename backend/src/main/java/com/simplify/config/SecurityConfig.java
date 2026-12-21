@@ -56,9 +56,10 @@ public class SecurityConfig {
                                 "/api/auth/reset-password")
                         .permitAll()
                         .requestMatchers("/actuator/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/error").permitAll()
-                        // User administration is SuperAdmin-only; District Admin, Principal and
-                        // Teacher roles never see or reach it.
-                        .requestMatchers("/api/users", "/api/users/**").hasRole("SuperAdmin")
+                        // User administration requires the Users feature. Every endpoint in
+                        // UserController enforces it (union over active role assignments), so
+                        // the filter only requires authentication. SuperAdmin always has it.
+                        .requestMatchers("/api/users", "/api/users/**").authenticated()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated()
                 )

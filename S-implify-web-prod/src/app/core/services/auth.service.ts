@@ -132,21 +132,60 @@ export class AuthService {
         return kind === ROLE_IDS.Principal || kind === ROLE_IDS.Teacher;
     });
 
-    /** False for Teacher role or when the active assignment has ttessAccess = false. */
-    readonly canAccessTtess = computed(() => {
-        if (this.isTeacherRole()) {
+    /**
+     * Effective access is the union over the user's active role assignments: a feature is
+     * available when any assignment that carries it has it checked. Super Admin keeps
+     * unrestricted access; roles without a checklist keep their previous behaviour.
+     */
+    private featureAccess(feature: 'ttess' | 'classroomObservation' | 'users'): boolean {
+        const session = this.sessionSignal();
+        if (!session) {
             return false;
         }
-        return this.sessionSignal()?.activeRole?.ttessAccess !== false;
-    });
-
-    /** Only a Principal assignment can be denied Classroom Observation; other roles keep access. */
-    readonly canAccessClassroomObservation = computed(() => {
-        if (!this.isPrincipalRole()) {
+        const roles = session.roles?.length
+            ? session.roles
+            : session.activeRole
+              ? [session.activeRole]
+              : [];
+        const kinds = roles.map((r) => roleIdFromName(r.roleName) ?? r.roleId);
+        if (kinds.includes(ROLE_IDS.SuperAdmin)) {
             return true;
         }
-        return this.sessionSignal()?.activeRole?.classroomObservationAccess !== false;
-    });
+        const applies = (kind: number): boolean =>
+            feature === 'users'
+                ? kind === ROLE_IDS.DistrictAdmin
+                : kind === ROLE_IDS.Principal ||
+                  kind === ROLE_IDS.Teacher ||
+                  kind === ROLE_IDS.DistrictAdmin;
+        const enabled = (role: AuthRoleItemDto): boolean => {
+            const value =
+                feature === 'ttess'
+                    ? role.ttessAccess
+                    : feature === 'classroomObservation'
+                      ? role.classroomObservationAccess
+                      : role.usersAccess;
+            return value !== false;
+        };
+        const scoped = roles.filter((_, index) => applies(kinds[index]));
+        if (scoped.length) {
+            return scoped.some(enabled);
+        }
+        if (feature === 'users') {
+            return false;
+        }
+        if (feature === 'ttess') {
+            return !this.isTeacherRole();
+        }
+        return true;
+    }
+
+    readonly canAccessTtess = computed(() => this.featureAccess('ttess'));
+
+    readonly canAccessClassroomObservation = computed(() =>
+        this.featureAccess('classroomObservation'),
+    );
+
+    readonly canAccessUsers = computed(() => this.featureAccess('users'));
 
     /** Assigned campus from activeRole for Principal / Teacher (null for other roles). */
     readonly scopedCampusId = computed((): number | null => {
@@ -352,6 +391,11 @@ export class AuthService {
             coAccessRaw == null || coAccessRaw === ''
                 ? null
                 : coAccessRaw === true || coAccessRaw === 'true' || coAccessRaw === 1;
+        const usersAccessRaw = row['usersAccess'] ?? row['UsersAccess'];
+        const usersAccess =
+            usersAccessRaw == null || usersAccessRaw === ''
+                ? null
+                : usersAccessRaw === true || usersAccessRaw === 'true' || usersAccessRaw === 1;
 
         return {
             userRoleAssignmentId,
@@ -364,6 +408,7 @@ export class AuthService {
             roleDescription: roleDescription || null,
             ttessAccess,
             classroomObservationAccess,
+            usersAccess,
         };
     }
 

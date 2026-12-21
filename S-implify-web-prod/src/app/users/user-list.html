@@ -273,8 +273,8 @@
                                 @if (isRoleSelected(role.roleId)) {
                                 <div class="add-user-role-item-body">
                                     @if (isTtessAccessRoleId(role.roleId)) {
-                                    <div class="flex flex-wrap items-end gap-3">
-                                        <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                        <div class="min-w-[160px] flex-1">
                                             <label class="add-user-field-label">Role description</label>
                                             <input
                                                 type="text"
@@ -286,7 +286,7 @@
                                                 [disabled]="isFormReadonly"
                                             />
                                         </div>
-                                        <div class="flex shrink-0 flex-col items-end gap-1.5 pb-0.5">
+                                        <div class="flex shrink-0 items-center gap-2">
                                             <span class="add-user-field-label !mb-0">T-TESS</span>
                                             <label
                                                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center"
@@ -306,7 +306,9 @@
                                                     class="absolute bottom-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform peer-checked:translate-x-5 dark:bg-white-dark"
                                                 ></span>
                                             </label>
-                                            @if (isClassroomObservationAccessRoleId(role.roleId)) {
+                                        </div>
+                                        @if (isClassroomObservationAccessRoleId(role.roleId)) {
+                                        <div class="flex shrink-0 items-center gap-2">
                                             <span class="add-user-field-label !mb-0">Classroom Observation</span>
                                             <label
                                                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center"
@@ -326,8 +328,31 @@
                                                     class="absolute bottom-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform peer-checked:translate-x-5 dark:bg-white-dark"
                                                 ></span>
                                             </label>
-                                            }
                                         </div>
+                                        }
+                                        @if (isUsersAccessRoleId(role.roleId)) {
+                                        <div class="flex shrink-0 items-center gap-2">
+                                            <span class="add-user-field-label !mb-0">Users</span>
+                                            <label
+                                                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center"
+                                                [class.pointer-events-none]="isFormReadonly"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    class="peer sr-only"
+                                                    [ngModel]="roleUsersAccessFor(role.roleId)"
+                                                    (ngModelChange)="setRoleUsersAccess(role.roleId, $event)"
+                                                    [disabled]="isFormReadonly"
+                                                />
+                                                <span
+                                                    class="block h-full w-full rounded-full bg-[#ebedf2] transition-colors peer-checked:bg-primary peer-disabled:opacity-60 dark:bg-[#1b2e4b]"
+                                                ></span>
+                                                <span
+                                                    class="absolute bottom-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform peer-checked:translate-x-5 dark:bg-white-dark"
+                                                ></span>
+                                            </label>
+                                        </div>
+                                        }
                                     </div>
                                     } @else {
                                     <label class="add-user-field-label">Role description</label>

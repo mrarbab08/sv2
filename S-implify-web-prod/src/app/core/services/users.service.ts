@@ -39,6 +39,7 @@ export class UsersService {
                 : {}),
             ...(assignment.ttessAccess != null ? { ttessAccess: assignment.ttessAccess } : {}),
             ...(assignment.classroomObservationAccess != null ? { classroomObservationAccess: assignment.classroomObservationAccess } : {}),
+            ...(assignment.usersAccess != null ? { usersAccess: assignment.usersAccess } : {}),
         };
     }
 

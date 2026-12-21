@@ -1106,6 +1106,7 @@ export interface AuthRoleItemDto {
     roleDescription?: string | null;
     ttessAccess?: boolean | null;
     classroomObservationAccess?: boolean | null;
+    usersAccess?: boolean | null;
 }
 
 /** Raw login / switch-role / register payload from the API. */
@@ -1132,6 +1133,7 @@ export interface UserRoleAssignmentRequest {
     roleDescription?: string | null;
     ttessAccess?: boolean | null;
     classroomObservationAccess?: boolean | null;
+    usersAccess?: boolean | null;
 }
 
 export interface UserRoleAssignmentItemDto extends UserRoleAssignmentRequest {

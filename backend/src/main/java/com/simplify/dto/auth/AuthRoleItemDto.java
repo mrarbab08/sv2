@@ -18,6 +18,7 @@ public class AuthRoleItemDto {
     private Integer teacherId;
     private Boolean ttessAccess;
     private Boolean classroomObservationAccess;
+    private Boolean usersAccess;
 
     public Integer getUserRoleAssignmentId() {
         return userRoleAssignmentId;
@@ -97,5 +98,13 @@ public class AuthRoleItemDto {
 
     public void setClassroomObservationAccess(Boolean classroomObservationAccess) {
         this.classroomObservationAccess = classroomObservationAccess;
+    }
+
+    public Boolean getUsersAccess() {
+        return usersAccess;
+    }
+
+    public void setUsersAccess(Boolean usersAccess) {
+        this.usersAccess = usersAccess;
     }
 }

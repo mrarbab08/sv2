@@ -11,6 +11,7 @@ import com.simplify.service.user.CurrentUserService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -189,5 +190,80 @@ public class AccessScopeService {
             throw new AccessDeniedException("Teachers can only access their own records.");
         }
         return scope;
+    }
+
+    /** Features that can be switched per role assignment in the Users form. */
+    public enum Feature {
+        TTESS("T-TESS"),
+        CLASSROOM_OBSERVATION("Classroom Observation"),
+        USERS("Users");
+
+        private final String label;
+
+        Feature(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        /** Roles whose assignment carries this toggle. SuperAdmin is handled separately. */
+        boolean appliesTo(String roleName) {
+            String role = roleName == null ? "" : roleName.trim();
+            if (this == USERS) {
+                return role.equalsIgnoreCase("DistrictAdmin");
+            }
+            return role.equalsIgnoreCase("DistrictAdmin")
+                    || role.equalsIgnoreCase("Principal")
+                    || role.equalsIgnoreCase("Teacher");
+        }
+    }
+
+    /**
+     * Effective access for a feature: the union over all active role assignments of the
+     * signed-in user. A feature is allowed when any assignment that carries it has it
+     * checked, and denied only when every such assignment has it unchecked. SuperAdmin
+     * keeps unrestricted access.
+     */
+    public boolean hasFeatureAccess(Feature feature) {
+        List<UserRoleAssignment> assignments = currentUserService.getCurrentUserActiveAssignments();
+        boolean anyApplicable = false;
+        for (UserRoleAssignment assignment : assignments) {
+            String roleName = assignment.getRole() == null ? "" : assignment.getRole().getRoleName();
+            if (roleName != null && roleName.trim().equalsIgnoreCase("SuperAdmin")) {
+                return true;
+            }
+            if (!feature.appliesTo(roleName)) {
+                continue;
+            }
+            anyApplicable = true;
+            Boolean enabled = switch (feature) {
+                case TTESS -> assignment.getTtessAccess();
+                case CLASSROOM_OBSERVATION -> assignment.getClassroomObservationAccess();
+                case USERS -> assignment.getUsersAccess();
+            };
+            if (!Boolean.FALSE.equals(enabled)) {
+                return true;
+            }
+        }
+        if (anyApplicable) {
+            return false;
+        }
+        // No assignment carries the feature: keep the legacy active-role behaviour.
+        Scope scope = current();
+        return switch (feature) {
+            case TTESS -> !scope.isTeacher();
+            case CLASSROOM_OBSERVATION -> true;
+            case USERS -> false;
+        };
+    }
+
+    /** Denies the request when the feature is switched off for every assignment of the user. */
+    public void requireFeature(Feature feature) {
+        if (!hasFeatureAccess(feature)) {
+            throw new AccessDeniedException(
+                    feature.label() + " access is not enabled for your account.");
+        }
     }
 }

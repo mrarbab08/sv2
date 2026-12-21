@@ -49,6 +49,7 @@ public class ClassroomObservationService {
     private final ObservationTeacherProfileRepository teacherProfileRepository;
     private final ObservationTeacherAliasRepository teacherAliasRepository;
     private final CurrentUserService currentUserService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @PersistenceContext
@@ -72,7 +73,8 @@ public class ClassroomObservationService {
             ObservationUploadRepository uploadRepository,
             ObservationTeacherProfileRepository teacherProfileRepository,
             ObservationTeacherAliasRepository teacherAliasRepository,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            com.simplify.service.security.AccessScopeService accessScope) {
         this.templateRepository = templateRepository;
         this.observationRepository = observationRepository;
         this.ratingRepository = ratingRepository;
@@ -91,6 +93,7 @@ public class ClassroomObservationService {
         this.teacherProfileRepository = teacherProfileRepository;
         this.teacherAliasRepository = teacherAliasRepository;
         this.currentUserService = currentUserService;
+        this.accessScope = accessScope;
     }
 
     // ------------------------------------------------------------------ viewer + scope
@@ -109,6 +112,10 @@ public class ClassroomObservationService {
                 ? jwt.roleName()
                 : assignments.isEmpty() ? "" : roleName(assignments.get(0));
         String mode = modeFor(roleName);
+        // Union over every active assignment; SuperAdmin always passes. A Principal-only
+        // assignment check would ignore a second role that grants the feature.
+        accessScope.requireFeature(
+                com.simplify.service.security.AccessScopeService.Feature.CLASSROOM_OBSERVATION);
 
         Integer districtId = jwt == null ? null : jwt.districtId();
         Integer campusId = jwt == null ? null : jwt.campusId();
@@ -161,19 +168,6 @@ public class ClassroomObservationService {
         if ("principal".equals(mode) && campusId == null) {
             throw new ClassroomObservationForbiddenException(
                     "Your principal account is not linked to a campus.");
-        }
-        // Per-user feature flag (same assignment field the Users form edits). Only the
-        // Principal role is gated; every other role keeps its current access.
-        if ("principal".equals(mode) && jwt != null && jwt.userRoleAssignmentId() != null) {
-            boolean allowed = assignments.stream()
-                    .filter(a -> Objects.equals(a.getUserRoleAssignmentId(), jwt.userRoleAssignmentId()))
-                    .findFirst()
-                    .map(a -> !Boolean.FALSE.equals(a.getClassroomObservationAccess()))
-                    .orElse(true);
-            if (!allowed) {
-                throw new ClassroomObservationForbiddenException(
-                        "Classroom Observation is not enabled for your account.");
-            }
         }
         if ("teacher".equals(mode) && teacherId == null) {
             throw new ClassroomObservationForbiddenException(

@@ -15,6 +15,7 @@ public class UserRoleAssignmentRequest {
     private Boolean isActive = true;
     private Boolean ttessAccess = true;
     private Boolean classroomObservationAccess = true;
+    private Boolean usersAccess = true;
     private String roleDescription;
 
     public Integer getRoleId() {
@@ -79,6 +80,14 @@ public class UserRoleAssignmentRequest {
 
     public void setClassroomObservationAccess(Boolean classroomObservationAccess) {
         this.classroomObservationAccess = classroomObservationAccess;
+    }
+
+    public Boolean getUsersAccess() {
+        return usersAccess;
+    }
+
+    public void setUsersAccess(Boolean usersAccess) {
+        this.usersAccess = usersAccess;
     }
 
     public String getRoleDescription() {

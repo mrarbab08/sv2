@@ -61,6 +61,7 @@ public class TeacherAssessmentUploadController {
     public ResponseEntity<ApiResponse<List<TeacherAssessmentUpload>>> listUploads(
             @RequestParam(required = false) Integer districtId,
             @RequestParam(required = false) Integer academicYearId) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.TTESS);
         accessScope.requireNotPrincipal();
         districtId = accessScope.scopeDistrict(districtId);
         List<TeacherAssessmentUpload> list =
@@ -71,6 +72,7 @@ public class TeacherAssessmentUploadController {
     @Operation(summary = "Get teacher assessment upload by id")
     @GetMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<TeacherAssessmentUpload>> getUploadById(@PathVariable Integer id) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.TTESS);
         accessScope.requireDistrictAdmin();
         return teacherAssessmentUploadRepository.findById(id)
                 .map(entity -> {
@@ -105,6 +107,7 @@ public class TeacherAssessmentUploadController {
             @RequestParam(required = false) BigDecimal averageScoreMin,
             @RequestParam(required = false) BigDecimal averageScoreMax) {
 
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.TTESS);
         districtId = accessScope.scopeDistrict(districtId);
         var accessViewer = accessScope.current();
         String teacherFilter = null;
@@ -164,6 +167,7 @@ public class TeacherAssessmentUploadController {
             @RequestParam(value = "scoreMultiplier", required = false) BigDecimal scoreMultiplier,
             @RequestParam(value = "uploadedBy", required = false) String uploadedBy) {
 
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.TTESS);
         accessScope.requireDistrictAdmin();
         districtId = accessScope.scopeDistrict(districtId);
         if (file.isEmpty()) {
@@ -214,6 +218,7 @@ public class TeacherAssessmentUploadController {
     )
     @DeleteMapping("/uploads/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUpload(@PathVariable Integer id) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.TTESS);
         accessScope.requireDistrictAdmin();
         var upload = teacherAssessmentUploadRepository.findById(id).orElse(null);
         if (upload == null) {

@@ -20,9 +20,12 @@ import java.util.Optional;
 public class UserController {
 
     private final UserService userService;
+    private final com.simplify.service.security.AccessScopeService accessScope;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService,
+                          com.simplify.service.security.AccessScopeService accessScope) {
         this.userService = userService;
+        this.accessScope = accessScope;
     }
 
     @Operation(
@@ -43,6 +46,7 @@ public class UserController {
             @RequestParam(required = false, defaultValue = "false") boolean activeOnly,
             @RequestParam(required = false) Integer userRoleAssignmentId,
             @RequestParam(required = false) Integer roleId) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.USERS);
         var access = userService.resolveListAccess(districtId, userRoleAssignmentId, roleId);
         if (!access.isAllowed()) {
             return ResponseEntity.status(access.getStatusCode())
@@ -55,6 +59,7 @@ public class UserController {
     @Operation(summary = "Get user by ID")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserItemDto>> getById(@PathVariable Integer id) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.USERS);
         Optional<UserItemDto> user = userService.getUserById(id);
         if (user.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -75,6 +80,7 @@ public class UserController {
     )
     @PostMapping
     public ResponseEntity<ApiResponse<UserItemDto>> create(@Valid @RequestBody UserRequest request) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.USERS);
         Optional<String> validationError = userService.validateCreateRequest(request);
         if (validationError.isPresent()) {
             HttpStatus status = validationError.get().startsWith("Email already registered")
@@ -98,6 +104,7 @@ public class UserController {
     public ResponseEntity<ApiResponse<UserItemDto>> update(
             @PathVariable Integer id,
             @Valid @RequestBody UserRequest request) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.USERS);
         Optional<String> validationError = userService.validateUpdateRequest(id, request);
         if (validationError.isPresent()) {
             HttpStatus status = switch (validationError.get()) {
@@ -124,6 +131,7 @@ public class UserController {
                     """)
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer id) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.USERS);
         Optional<String> accessError = userService.validateDeleteAccess(id);
         if (accessError.isPresent()) {
             String message = accessError.get();

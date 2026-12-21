@@ -100,6 +100,7 @@ public class TeacherController {
     @PostMapping(value = "/top", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<List<TopTeacherItemDto>>> findTopTeachers(
             @Valid @RequestBody TopTeachersRequest request) {
+        accessScope.requireFeature(com.simplify.service.security.AccessScopeService.Feature.TTESS);
         accessScope.requireNotTeacher();
         request.setDistrictId(accessScope.scopeDistrict(request.getDistrictId()));
         String campusCode = accessScope.scopeCampusCode(null);
