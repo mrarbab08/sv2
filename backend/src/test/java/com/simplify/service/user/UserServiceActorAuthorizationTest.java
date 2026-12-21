@@ -211,7 +211,57 @@ class UserServiceActorAuthorizationTest {
         assertDoesNotThrow(() -> userService.updateUser(10, request));
     }
 
+    @Test
+    void districtAdminCannotDeleteSuperAdminMultiRoleUser() {
+        asDistrictAdmin();
+        when(currentUserService.getCurrentUser()).thenReturn(Optional.of(actorUser()));
+        User target = targetUser(savedAssignment(superAdminRole, null), savedAssignment(principalRole, 1));
+        when(userRepository.findById(10)).thenReturn(Optional.of(target));
+        when(userRepository.findByIdWithRoleAssignments(10)).thenReturn(Optional.of(target));
+
+        assertThrows(AccessDeniedException.class, () -> userService.validateDeleteAccess(10));
+    }
+
+    @Test
+    void districtAdminCannotDeleteDistrictAdminMultiRoleUser() {
+        asDistrictAdmin();
+        when(currentUserService.getCurrentUser()).thenReturn(Optional.of(actorUser()));
+        User target = targetUser(savedAssignment(districtAdminRole, 1), savedAssignment(teacherRole, 1));
+        when(userRepository.findById(10)).thenReturn(Optional.of(target));
+        when(userRepository.findByIdWithRoleAssignments(10)).thenReturn(Optional.of(target));
+
+        assertThrows(AccessDeniedException.class, () -> userService.validateDeleteAccess(10));
+    }
+
+    @Test
+    void districtAdminCanDeleteOwnDistrictPrincipal() {
+        asDistrictAdmin();
+        when(currentUserService.getCurrentUser()).thenReturn(Optional.of(actorUser()));
+        User target = targetUser(savedAssignment(principalRole, 1));
+        when(userRepository.findById(10)).thenReturn(Optional.of(target));
+        when(userRepository.findByIdWithRoleAssignments(10)).thenReturn(Optional.of(target));
+
+        assertDoesNotThrow(() -> userService.validateDeleteAccess(10));
+    }
+
+    @Test
+    void superAdminCanDeleteAnyone() {
+        asSuperAdmin();
+        when(currentUserService.getCurrentUser()).thenReturn(Optional.of(actorUser()));
+        User target = targetUser(savedAssignment(superAdminRole, null), savedAssignment(districtAdminRole, 2));
+        when(userRepository.findById(10)).thenReturn(Optional.of(target));
+
+        assertDoesNotThrow(() -> userService.validateDeleteAccess(10));
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private static User actorUser() {
+        User actor = new User();
+        actor.setUserId(99);
+        actor.setEmail("actor@example.com");
+        return actor;
+    }
 
     private static Role role(int roleId, String roleName) {
         Role role = new Role();

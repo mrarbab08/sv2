@@ -346,9 +346,9 @@ public class UserService {
             return Optional.of(access.getMessage() != null ? access.getMessage() : "Not authorized to delete users");
         }
         User target = userRepository.findByIdWithRoleAssignments(targetUserId).orElseThrow();
-        if (!hasVisibleAssignment(target, access.getFilter())) {
-            return Optional.of("Not authorized to delete this user");
-        }
+        // A non-SuperAdmin may delete only Principal/Teacher users whose every assignment
+        // is in their own district - never a District Admin or SuperAdmin holder.
+        requireManageableTarget(target);
         return Optional.empty();
     }
 
